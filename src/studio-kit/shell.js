@@ -1,4 +1,4 @@
-// StudioKit v2.1.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit
+// StudioKit v3.0.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit
 // React parts of the shared shell: sidebar, header, status bar, dialogs,
 // Settings. Written without JSX so every app (JSX or TSX) uses this file as is.
 // Needs react and lucide-react in the app. Styles are in shell.css.

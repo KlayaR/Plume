@@ -1,4 +1,4 @@
-// StudioKit v2.1.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit
+// StudioKit v3.0.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit
 (function () {
   var p = 'auto'
   try { p = localStorage.getItem('studiokit.theme') || 'auto' } catch {}

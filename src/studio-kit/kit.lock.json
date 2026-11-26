@@ -1,15 +1,15 @@
 {
-  "version": "2.1.0",
+  "version": "3.0.0",
   "files": {
-    "base.css": "d6fb584ad954c5c9e305564d41d0dc0513e1afffdb3d8483a9cf687d5eb8cc45",
-    "components.css": "d45d82dda457737055b87eb0ee90716595ab1f09d0c05b0d8aa64cc13e39a93f",
-    "index.css": "fbee1663f73462149ff134d3a915900fd3c6b094cfad4329fae2b680cb77b279",
-    "shell.css": "29ee0f72fa513b064a6b61e996d4f9ca9561f9d5cdba48007429a354224b3929",
-    "shell.d.ts": "6dc18e9661d21dfcbca21e5503ba00d2b946344c456cf17ac342ee953a6ed2be",
-    "shell.js": "3c24cbc8564bdef6b6a3eb81afad04d07e35869faf6a3b236cde689a85824ab1",
-    "theme-boot.js": "f9908e30dfc07409a6f6f9f11ea3a0d647812ae08fb18d2a1603aaed1390f58e",
-    "theme.d.ts": "495f4235e49ee6a11f69803687a8fa50a61162b230b8ee2f31bb10fad6b74b01",
-    "theme.js": "6a4a0cab13dcd36889256f3c966353914717d96ed60b32ce5c7b78c10b41c18c",
-    "tokens.css": "5d756d4bfa24fb47553bfe4d9ea709563a988f86caf241fd55a5dbe87dd7f45d"
+    "base.css": "1d705bcd6121fde2194cfe925fa55646b8c94e9759451a81383e97a50f7fe7a4",
+    "components.css": "df99eb10d09ea4a9ffec0da0ada24fab0d713224b55f1474906cfadfb0d0f0ed",
+    "index.css": "41c34a8731d2d56cc0959d1f5c318b29f90a7c0f109eebe7d527e7fd1fea2a39",
+    "shell.css": "a8b9d94382456a4d5ad16a22426d367fd0f2ae5d76b03b8ca5f681fb8bf9c643",
+    "shell.d.ts": "29f2765b56529d840852771bc463ff6bdb22c8d56786786a15ba28858f3c78ba",
+    "shell.js": "a0da22020434a908e9f1f14a061cab33d6ddb95e757eaa8578a4743fac3936f3",
+    "theme-boot.js": "a57f175579e445f2b6effbf5719b2fae8afdcfbb18ddf6f1f7f24ae7d1a93f01",
+    "theme.d.ts": "9f971e795194d1b2a37286dbc01bddcfdc5466ada2d27dfda57534c57a47055b",
+    "theme.js": "826b6a42e6e404b4494c257428abc1327d6eb377e6421a2170e48a803a306b7b",
+    "tokens.css": "a2cc712aed62aa949e0b1b683c84eb780d31b918ffa96b998eb2f4adb09ed17a"
   }
 }

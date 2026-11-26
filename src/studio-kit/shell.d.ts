@@ -1,4 +1,4 @@
-// StudioKit v2.1.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit
+// StudioKit v3.0.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit
 // Types for shell.js, for TypeScript apps.
 import type { ComponentType, ReactElement, ReactNode } from 'react'
 

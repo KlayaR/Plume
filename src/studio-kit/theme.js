@@ -1,4 +1,4 @@
-// StudioKit v2.1.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit
+// StudioKit v3.0.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit
 // Theme switching: 'auto' follows the OS (prefers-color-scheme), 'dark' and
 // 'light' force a theme. The choice is saved per app in localStorage and
 // applied as data-theme on <html>.

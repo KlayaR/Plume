@@ -1,5 +1,5 @@
-/* StudioKit v2.1.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit */
-/* ---- StudioKit tokens: "Ardoise" ----------------------------------------
+/* StudioKit v3.0.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit */
+/* ---- StudioKit tokens: "Compact" (Fluent 2, amber) -----------------------
    One block per theme. theme.js (or the inline boot script) sets
    data-theme on <html>; without it the dark values apply. */
 
@@ -9,8 +9,8 @@
 
   --fs-xs: 11px;
   --fs-sm: 12px;
-  --fs-base: 13px;
-  --fs-lg: 15px;
+  --fs-base: 12px;
+  --fs-lg: 14px;
   --fs-xl: 18px;
 
   --space-1: 4px;
@@ -21,16 +21,16 @@
   --space-6: 32px;
 
   --radius-sm: 4px;
-  --radius: 6px;
-  --radius-lg: 10px;
+  --radius: 4px;
+  --radius-lg: 8px;
 
   --dur: 150ms;
 
   /* Shell sizes (shell.css) */
-  --sidebar-w: 224px;
+  --sidebar-w: 204px;
   --rail-w: 56px;
-  --header-h: 52px;
-  --statusbar-h: 26px;
+  --header-h: 44px;
+  --statusbar-h: 24px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -38,66 +38,76 @@
 }
 
 :root, [data-theme="dark"] {
-  --bg: #121416;
-  --surface-1: #191c1f;
-  --surface-2: #22262a;
-  --surface-3: #2b3035;
-  --border: #2b3035;
-  --border-strong: #3c434a;
+  --bg: #272727;
+  --surface-1: #202020;
+  --surface-2: #323232;
+  --surface-3: #3a3a3a;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
 
-  --text: #e2e5e8;
-  --text-dim: #a2aab2;
-  --text-muted: #868f98;
+  --hover: rgba(255, 255, 255, 0.05);
+  --control: rgba(255, 255, 255, 0.06);
+  --field: rgba(255, 255, 255, 0.05);
+  --field-line: rgba(255, 255, 255, 0.5);
 
-  --accent: #8aa4bf;
-  --accent-hover: #a0b6cd;
-  --on-accent: #0f1820;
-  --accent-tint: rgba(138, 164, 191, 0.12);
+  --text: #ffffff;
+  --text-dim: rgba(255, 255, 255, 0.79);
+  --text-muted: rgba(255, 255, 255, 0.58);
 
-  --ok: #79a88a;
-  --ok-tint: rgba(121, 168, 138, 0.12);
-  --warn: #c4a462;
-  --warn-tint: rgba(196, 164, 98, 0.12);
-  --danger: #d0726e;
-  --danger-tint: rgba(208, 114, 110, 0.12);
+  --accent: #e0a458;
+  --accent-hover: #ebb672;
+  --on-accent: #2b1c05;
+  --accent-tint: rgba(255, 255, 255, 0.07);
 
-  --viz-1: #8aa4bf;
-  --viz-2: #b59c80;
+  --ok: #6ccb5f;
+  --ok-tint: rgba(108, 203, 95, 0.12);
+  --warn: #fce100;
+  --warn-tint: rgba(252, 225, 0, 0.12);
+  --danger: #ff99a4;
+  --danger-tint: rgba(255, 153, 164, 0.12);
 
-  --focus-ring: 0 0 0 2px rgba(138, 164, 191, 0.55);
+  --viz-1: #e0a458;
+  --viz-2: #8aa4bf;
+
+  --focus-ring: 0 0 0 2px #ffffff;
   --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   --overlay: rgba(6, 7, 8, 0.6);
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg: #eef1f4;
-  --surface-1: #f8f9fb;
+  --bg: #f9f9f9;
+  --surface-1: #f3f3f3;
   --surface-2: #ffffff;
-  --surface-3: #e2e7ec;
-  --border: #d6dce2;
-  --border-strong: #b8c1ca;
+  --surface-3: #ebebeb;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.18);
 
-  --text: #1b2025;
-  --text-dim: #4a545e;
-  --text-muted: #5f6973;
+  --hover: rgba(0, 0, 0, 0.04);
+  --control: rgba(255, 255, 255, 0.7);
+  --field: rgba(255, 255, 255, 0.7);
+  --field-line: rgba(0, 0, 0, 0.5);
 
-  --accent: #4f6f8f;
-  --accent-hover: #43607d;
+  --text: #1a1a1a;
+  --text-dim: rgba(0, 0, 0, 0.72);
+  --text-muted: rgba(0, 0, 0, 0.6);
+
+  --accent: #9a5b00;
+  --accent-hover: #854e00;
   --on-accent: #ffffff;
-  --accent-tint: rgba(79, 111, 143, 0.12);
+  --accent-tint: rgba(0, 0, 0, 0.06);
 
-  --ok: #3c7550;
-  --ok-tint: rgba(60, 117, 80, 0.12);
-  --warn: #8a6a1c;
-  --warn-tint: rgba(138, 106, 28, 0.12);
-  --danger: #a8423d;
-  --danger-tint: rgba(168, 66, 61, 0.1);
+  --ok: #0f7b0f;
+  --ok-tint: rgba(15, 123, 15, 0.1);
+  --warn: #8a6100;
+  --warn-tint: rgba(138, 97, 0, 0.1);
+  --danger: #c42b1c;
+  --danger-tint: rgba(196, 43, 28, 0.1);
 
-  --viz-1: #4f6f8f;
-  --viz-2: #8a6c4c;
+  --viz-1: #9a5b00;
+  --viz-2: #4f6f8f;
 
-  --focus-ring: 0 0 0 2px rgba(79, 111, 143, 0.5);
+  --focus-ring: 0 0 0 2px #1a1a1a;
   --shadow: 0 12px 40px rgba(20, 30, 40, 0.18);
   --overlay: rgba(30, 38, 46, 0.35);
   color-scheme: light;

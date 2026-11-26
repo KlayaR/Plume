@@ -1,4 +1,4 @@
-/* StudioKit v2.1.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit */
+/* StudioKit v3.0.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit */
 /* ---- StudioKit shell ----------------------------------------------------
    The frame every app shares, so the same things sit in the same places:
 
@@ -13,15 +13,13 @@
 
 /* ---- Typography helpers ------------------------------------------------ */
 .sk-label {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 .sk-hint { font-size: var(--fs-sm); color: var(--text-muted); }
 .sk-hint-warn { color: var(--warn); }
-.sk-num { font-family: var(--mono); font-size: 0.95em; font-variant-numeric: tabular-nums; }
+.sk-num { font-variant-numeric: tabular-nums; }
 
 /* Icons: one weight everywhere. Lucide icons keep a stroke width set on purpose. */
 svg.lucide[stroke-width="2"] { stroke-width: 1.75; }
@@ -31,8 +29,15 @@ svg.lucide { flex: none; }
 .sk-spin { animation: sk-spin 0.9s linear infinite; }
 
 /* ---- Frame ------------------------------------------------------------- */
-.sk-app { display: flex; height: 100%; overflow: hidden; }
-.sk-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.sk-app { display: flex; height: 100%; overflow: hidden; background: var(--surface-1); }
+.sk-main {
+  position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  margin-top: 4px;
+  background: var(--bg);
+  border-left: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+  border-top-left-radius: var(--radius-lg);
+}
 .sk-content { flex: 1; min-height: 0; overflow: auto; }
 
 /* ---- Sidebar ----------------------------------------------------------- */
@@ -40,7 +45,6 @@ svg.lucide { flex: none; }
   display: flex; flex-direction: column; flex: none;
   width: var(--sidebar-w);
   background: var(--surface-1);
-  border-right: 1px solid var(--border);
   transition: width var(--dur);
 }
 .sk-sidebar[data-collapsed="true"] { width: var(--rail-w); }
@@ -70,20 +74,27 @@ svg.lucide { flex: none; }
 
 .sk-nav { display: flex; flex-direction: column; gap: 1px; }
 .sk-nav-item {
+  position: relative;
   display: flex; align-items: center; gap: 10px;
-  width: 100%; height: 30px; padding: 0 10px;
+  width: 100%; height: 26px; padding: 0 10px;
   border-radius: var(--radius);
-  color: var(--text-dim);
+  color: var(--text);
   text-align: left;
   white-space: nowrap;
   transition: background var(--dur), color var(--dur);
 }
-.sk-nav-item.sk-nav-sm { height: 26px; font-size: var(--fs-sm); }
-.sk-nav-item:hover { background: var(--surface-2); color: var(--text); }
-.sk-nav-item[aria-current="page"], .sk-nav-item[aria-pressed="true"] { background: var(--accent-tint); color: var(--accent); }
+.sk-nav-item.sk-nav-sm { height: 24px; font-size: var(--fs-sm); }
+.sk-nav-item:hover { background: var(--hover); }
+.sk-nav-item[aria-current="page"], .sk-nav-item[aria-pressed="true"] { background: var(--accent-tint); }
+.sk-nav-item[aria-current="page"]::before, .sk-nav-item[aria-pressed="true"]::before {
+  content: ''; position: absolute; left: 0; top: 50%;
+  width: 3px; height: 14px; margin-top: -7px;
+  border-radius: 2px;
+  background: var(--accent);
+}
 .sk-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sk-nav-count { font-size: var(--fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.sk-nav-item[aria-current="page"] .sk-nav-count, .sk-nav-item[aria-pressed="true"] .sk-nav-count { color: var(--accent); }
+.sk-nav-item[aria-current="page"] .sk-nav-count, .sk-nav-item[aria-pressed="true"] .sk-nav-count { color: var(--text-dim); }
 
 .sk-sidebar-foot {
   display: flex; flex-direction: column; gap: 2px; flex: none;
@@ -190,7 +201,7 @@ svg.lucide { flex: none; }
 .sk-list { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .sk-list-row {
   display: flex; align-items: center; gap: 10px;
-  min-height: 34px; padding: 4px 6px 4px 12px;
+  min-height: 28px; padding: 2px 6px 2px 12px;
   background: var(--bg);
 }
 .sk-list-row + .sk-list-row { border-top: 1px solid var(--border); }

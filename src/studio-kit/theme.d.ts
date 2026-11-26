@@ -1,4 +1,4 @@
-// StudioKit v2.1.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit
+// StudioKit v3.0.0, generated copy: edit in audio/StudioKit, then run npm run sync-kit
 // Types for theme.js, for TypeScript apps.
 export type ThemePref = 'auto' | 'dark' | 'light'
 export type ResolvedTheme = 'dark' | 'light'
