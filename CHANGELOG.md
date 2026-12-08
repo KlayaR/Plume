@@ -7,6 +7,9 @@ Plume stays below 1.0 until every feature works in daily use without known
 bugs (see ROADMAP.md, "Road to 1.0"). Versions 0.10.0 – 0.11.0 were first
 numbered 1.0.0 – 1.1.0 and renumbered on 2026-10-14.
 
+## 0.63.0
+- **Documents in the brainstorm.** The Claude chat has a Documents button: attach your notes, a synopsis, research or a draft (Word, Markdown, text or EPUB) and Claude reads them in full with every message of that conversation, alongside the bible. It builds on what they settle, names the document it uses and points out where they contradict the bible or the plan. The guided brainstorm starts by saying what it takes from them, and Turn into entries and Draft the essentials read them too. Documents stay with their conversation; remove one with its ✕. Very long documents are cut to fit (about 60,000 tokens in all), and Plume tells you which.
+
 ## 0.62.0
 Progression fantasy: abilities, items, a power ladder, level-ups that add up, the rhythm of rewards, and fights planned move by move. All in LitRPG web novels (Settings → This book).
 - **Abilities and items by chapter.** A character's bible entry now has Abilities (rank, cost, cooldown, what it does, from and until a chapter, what it evolved from) and Items (from and until a chapter). Right-click a status box with “New skill: Shadow Step (Rare)” or “Item: Wolf Fang” to add them. Claude reads each character's abilities and items as they stand at the chapter it writes, at their rank, and is told to use only those.

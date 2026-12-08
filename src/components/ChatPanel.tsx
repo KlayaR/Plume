@@ -4,10 +4,11 @@
 // Past conversations are kept with the book: the clock button lists them.
 import { useEffect, useRef, useState } from 'react'
 import { ask } from '@tauri-apps/plugin-dialog'
-import { BookOpen, Check, History, ListPlus, MessageSquarePlus, Pencil, Pin, PinOff, Send, Square, Trash2, X } from 'lucide-react'
+import { BookOpen, Check, FileText, History, ListPlus, MessageSquarePlus, Paperclip, Pencil, Pin, PinOff, Send, Square, Trash2, X } from 'lucide-react'
 import { useStore } from '../store'
-import { deleteChat, draftEssentials, endGuide, endInterview, endTalk, newChat, openChat, readsTokens, renameChat, send, sendMode, setReads, startGuide, CHAT_MODES, stopChat, turnIntoEntries, useChat } from '../chat'
+import { attachDocs, removeDoc, deleteChat, draftEssentials, endGuide, endInterview, endTalk, newChat, openChat, readsTokens, renameChat, send, sendMode, setReads, startGuide, CHAT_MODES, stopChat, turnIntoEntries, useChat } from '../chat'
 import { numLocale } from '../i18n'
+import { estimateTokens } from '../lib/text'
 import { useT } from '../i18n'
 import { BackendModelSelect } from './ModelPresets'
 import { showMenu } from '../contextMenu'
@@ -47,6 +48,7 @@ export default function ChatPanel() {
   const persona = useChat(s => s.persona)
   const guide = useChat(s => s.guide)
   const reads = useChat(s => s.reads)
+  const docs = useChat(s => s.docs)
   const [picking, setPicking] = useState(false)
   const busy = useChat(s => s.busy)
   const proposals = useChat(s => s.proposals.length)
@@ -120,7 +122,7 @@ export default function ChatPanel() {
               <p className="sk-hint">{t('Ask {name} anything: they answer in their own voice, knowing only what they know at this point of the story. Write in [square brackets] to step out of the role.', { name: who.name })}</p>
             )}
             {messages.length === 0 && streaming === null && !who && (
-              <p className="sk-hint">{t('Think out loud with Claude: characters, places, twists. It knows your bible. When you like something, "Turn into entries" drafts it for your review.')}</p>
+              <p className="sk-hint">{t('Think out loud with Claude: characters, places, twists. It knows your bible. When you like something, "Turn into entries" drafts it for your review.')} {!docs.length && t('Already have notes or a synopsis? Attach them with Documents: Claude reads them first.')}</p>
             )}
             {messages.length === 0 && streaming === null && !who && !guide && !target && (
               <button type="button" className="sk-btn sk-btn-sm" title={t('Claude leads: one question at a time (idea, characters, world, stakes, ending), until there is enough to build the bible and the outline')} onClick={startGuide}>{t('Start the guided brainstorm')}</button>
@@ -129,6 +131,16 @@ export default function ChatPanel() {
             {streaming !== null && <div className="pl-msg pl-msg-assistant pl-msg-streaming">{streaming || '…'}</div>}
           </div>
 
+          {docs.length > 0 && !who && (
+            <div className="pl-chips pl-chat-docs" aria-label={t('Documents Claude reads')}>
+              {docs.map(d => (
+                <span key={d.id} className="pl-chip" title={t('Claude reads it with every message of this conversation (≈ {n} tokens, from the cache after the first)', { n: estimateTokens(d.text).toLocaleString(numLocale()) })}>
+                  <FileText size={11} /> {d.name}
+                  <button type="button" className="sk-btn sk-btn-ghost sk-btn-sm sk-btn-icon" aria-label={t('Remove {name}', { name: d.name })} onClick={() => removeDoc(d.id)}><X size={11} /></button>
+                </span>
+              ))}
+            </div>
+          )}
           <textarea className="sk-input pl-chat-input" rows={3} value={text} placeholder={t('Your idea or question… (Ctrl+Enter)')}
             onChange={e => setText(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go() } }} />
@@ -137,6 +149,7 @@ export default function ChatPanel() {
           </div>
           <div className="pl-row pl-chat-model">
             <BackendModelSelect />
+            {!who && <button type="button" className="sk-btn sk-btn-ghost sk-btn-sm" aria-pressed={docs.length > 0} disabled={streaming !== null} title={t('Attach notes, a synopsis or research (.docx, .md, .txt, .epub): Claude reads them with every message of this conversation')} onClick={() => attachDocs()}><Paperclip size={13} /> {docs.length ? t('Documents ({n})', { n: docs.length }) : t('Documents…')}</button>}
             <button type="button" className="sk-btn sk-btn-ghost sk-btn-sm" aria-pressed={ticks > 0} title={t('Tick the scenes and bible entries this conversation must read in full')} onClick={() => setPicking(true)}><BookOpen size={13} /> {ticks ? t('Reads {n}', { n: ticks }) : t('Reads…')}</button>
             {lastBackend && <span className="sk-hint" title={t('Answered by')}>{lastBackend.kind === 'openrouter' ? `OpenRouter · ${lastBackend.name}` : `Claude · ${lastBackend.name}`}</span>}
           </div>
@@ -145,7 +158,7 @@ export default function ChatPanel() {
               ? <button type="button" className="sk-btn sk-btn-danger sk-btn-sm" onClick={stopChat}><Square size={13} /> {t('Stop')}</button>
               : <button type="button" className="sk-btn sk-btn-primary sk-btn-sm" disabled={!text.trim()} onClick={go}><Send size={13} /> {t('Send')}</button>}
             <span className="pl-grow" />
-            <button type="button" className="sk-btn sk-btn-sm" disabled={!messages.length || !!busy || streaming !== null} onClick={guide ? draftEssentials : turnIntoEntries} title={guide ? t('From the open conversation: the entries the book cannot be outlined without, first; the others are listed for later') : t('Drafts entries from the conversation into the review list')}>
+            <button type="button" className="sk-btn sk-btn-sm" disabled={(!messages.length && !docs.length) || !!busy || streaming !== null} onClick={guide ? draftEssentials : turnIntoEntries} title={guide ? t('From the open conversation: the entries the book cannot be outlined without, first; the others are listed for later') : t('Drafts entries from the conversation into the review list')}>
               <ListPlus size={13} /> {busy === 'entries' ? t('Drafting…') : guide ? t('Draft the essential entries') : t('Turn into entries')}
             </button>
           </div>

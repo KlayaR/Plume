@@ -24,7 +24,8 @@ import { HELP, searchHelp } from './help'
 import { chatBody, DEFAULT_PRESETS, httpMessage, isLimitError, presetFor, readEvent, readModels, searchModels, splitSSE } from './presets'
 import { attention } from './attention'
 import { beatFlags, beatTension } from './structures'
-import { lastWords, locateQuote, slugify } from './text'
+import { estimateTokens, lastWords, locateQuote, slugify } from './text'
+import { docsBlock, tidyDoc } from './documents'
 import { allowedKinds, chapterLabels, enterStartsScene } from './chapters'
 import { countSigns, textStats } from './stats'
 import type { Ability, Book, Entry, Scene } from './types'
@@ -1391,6 +1392,22 @@ describe('story foundation, turning points and outline versions', () => {
     const p = versionProposal(c, all[c.id][0])
     expect(p.goal).toBe('Old goal.')
     expect(p.scenes[0]).toMatchObject({ id: 'a', note: 'Old summary.', beats: ['x'] })
+  })
+})
+
+describe('documents in the brainstorm', () => {
+  const doc = (name: string, words: number) => ({ id: name, name, text: Array.from({ length: words / 10 }, (_, i) => `Paragraph ${i} has ten words in it for the test.`).join('\n') })
+  it('sends documents whole when they fit, cut to their share when not', () => {
+    expect(docsBlock([], 'en').text).toBe('')
+    const small = docsBlock([doc('notes.docx', 100), { id: 'x', name: 'Say "hi".md', text: 'Kael is a thief.' }], 'en')
+    expect(small.cut).toEqual([])
+    expect(small.text).toContain('<document name="notes.docx">\nParagraph 0')
+    expect(small.text).toContain(`<document name="Say 'hi'.md">\nKael is a thief.\n</document>`)
+    const big = docsBlock([doc('world.docx', 3000), doc('synopsis.md', 300)], 'fr', 1000)
+    expect(big.cut).toEqual(['world.docx'])
+    expect(big.text).toMatch(/\[… coupé : le document continue sur \d+ mots\]/)
+    expect(estimateTokens(big.text)).toBeLessThan(1200)
+    expect(tidyDoc('a  \r\n\r\n\r\n\r\nb\n')).toBe('a\n\nb')
   })
 })
 

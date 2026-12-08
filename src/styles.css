@@ -1254,3 +1254,5 @@ body.pl-typing .pl-draftbar { opacity: 0.08; }
 .pl-progress-set { width: 240px; max-width: 100%; }
 .pl-progress-set .sk-input:not(.pl-num) { width: 100%; box-sizing: border-box; }
 .pl-progress-set .pl-row { flex-wrap: wrap; gap: 6px; }
+.pl-chat-model { flex-wrap: wrap; }
+.pl-chat-docs .pl-chip { display: inline-flex; align-items: center; gap: 4px; }

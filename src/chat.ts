@@ -16,6 +16,9 @@ import { foundationText, outlineText, chapterText } from './lib/outline'
 import { lastWords } from './lib/text'
 import { useStore } from './store'
 import { t } from './i18n'
+import { open as openDialog } from '@tauri-apps/plugin-dialog'
+import { readTextFile } from './library'
+import { DOC_EXTENSIONS, DOCS_HOW, docsBlock, tidyDoc, type ChatDoc } from './lib/documents'
 
 /** What the chat asks for: a Claude model, or an OpenRouter model id, as chosen under the input. */
 function chatChoice(): { model: Model; effort: Effort; orModel?: string } {
@@ -57,7 +60,7 @@ function readCharacter(p: Partial<Proposal> & Record<string, unknown>): Pick<Pro
 }
 
 /** One conversation: kept with the book, so old brainstorms can be reopened. */
-export interface Chat { id: string; title: string; date: string; interview: string | null; messages: Message[]; persona?: string | null; reads?: Reads | null; guide?: boolean }
+export interface Chat { id: string; title: string; date: string; interview: string | null; messages: Message[]; persona?: string | null; reads?: Reads | null; guide?: boolean; docs?: ChatDoc[] }
 
 interface ChatState {
   /** The open conversation's messages (also held in `chats`). */
@@ -71,6 +74,8 @@ interface ChatState {
   reads: Reads | null
   /** The guided brainstorm: Claude leads, one question at a time, until there is enough to structure the book. */
   guide: boolean
+  /** Documents attached to this conversation: Claude reads them with every message. */
+  docs: ChatDoc[]
   proposals: Proposal[]
   busy: string | null
   chats: Chat[]
@@ -80,7 +85,7 @@ interface ChatState {
 const blank = (interview: string | null = null, persona: string | null = null): Chat => ({ id: newId(), title: '', date: new Date().toISOString(), interview, persona, messages: [] })
 const first = blank()
 
-export const useChat = create<ChatState>(() => ({ messages: [], streaming: null, interview: null, persona: null, reads: null, guide: false, proposals: [], busy: null, chats: [first], chatId: first.id }))
+export const useChat = create<ChatState>(() => ({ messages: [], streaming: null, interview: null, persona: null, reads: null, guide: false, docs: [], proposals: [], busy: null, chats: [first], chatId: first.id }))
 
 const CHATS = '.plume/chats.json'
 const OLD_CHAT = '.plume/chat.json'
@@ -99,9 +104,11 @@ export async function loadChat(book: Book) {
     saved = { chats: old.length ? [{ ...blank(), title: titleOf(old), messages: old }] : [] }
   }
   const chats = (saved.chats ?? []).filter(c => c.messages.length)
-  const fresh = blank()
+  // A conversation that only has documents attached is reopened on them.
+  const ready = (saved.chats ?? []).find(c => !c.messages.length && c.docs?.length)
+  const fresh = ready ?? blank()
   // The book opens on a new empty conversation; the old ones are one click away.
-  useChat.setState({ chats: [...chats, fresh], chatId: fresh.id, messages: [], interview: null, persona: null, reads: null, guide: false, proposals: await read<Proposal[]>(REVIEW, []), streaming: null, busy: null })
+  useChat.setState({ chats: [...chats, fresh], chatId: fresh.id, messages: [], interview: null, persona: null, reads: null, guide: false, docs: fresh.docs ?? [], proposals: await read<Proposal[]>(REVIEW, []), streaming: null, busy: null })
 }
 
 const titleOf = (ms: Message[]) => {
@@ -115,7 +122,7 @@ const save = (rel: string, data: unknown) => {
 }
 const saveChats = () => {
   const { chats, chatId } = useChat.getState()
-  save(CHATS, { current: chatId, chats: chats.filter(c => c.messages.length).slice(-60).map(c => ({ ...c, messages: c.messages.slice(-120) })) })
+  save(CHATS, { current: chatId, chats: chats.filter(c => c.messages.length || c.docs?.length).slice(-60).map(c => ({ ...c, messages: c.messages.slice(-120) })) })
 }
 
 /** Stores a conversation's messages; shows them if it is the open one (a reply can land after you switched). */
@@ -131,12 +138,12 @@ export function newChat() {
   const { chats, chatId } = useChat.getState()
   if (chats.find(c => c.id === chatId)?.messages.length === 0) return useChat.setState({ interview: null, persona: null, reads: null, guide: false, chats: chats.map(c => c.id === chatId ? { ...c, interview: null, persona: null, reads: null, guide: false } : c) })
   const c = blank()
-  useChat.setState({ chats: [...chats, c], chatId: c.id, messages: [], interview: null, persona: null, reads: null, guide: false })
+  useChat.setState({ chats: [...chats, c], chatId: c.id, messages: [], interview: null, persona: null, reads: null, guide: false, docs: [] })
 }
 
 export function openChat(id: string) {
   const c = useChat.getState().chats.find(x => x.id === id)
-  if (c) useChat.setState({ chatId: id, messages: c.messages, interview: c.interview, persona: c.persona ?? null, reads: c.reads ?? null, guide: !!c.guide })
+  if (c) useChat.setState({ chatId: id, messages: c.messages, interview: c.interview, persona: c.persona ?? null, reads: c.reads ?? null, guide: !!c.guide, docs: c.docs ?? [] })
   saveChats()
 }
 
@@ -148,9 +155,9 @@ export function renameChat(id: string, title: string) {
 export function deleteChat(id: string) {
   const { chats, chatId } = useChat.getState()
   let rest = chats.filter(c => c.id !== id)
-  if (!rest.some(c => !c.messages.length)) rest = [...rest, blank()]
+  if (!rest.some(c => !c.messages.length && !c.docs?.length)) rest = [...rest, blank()]
   const open = id === chatId ? rest[rest.length - 1] : rest.find(c => c.id === chatId)!
-  useChat.setState({ chats: rest, chatId: open.id, messages: open.messages, interview: open.interview, persona: open.persona ?? null, reads: open.reads ?? null, guide: !!open.guide })
+  useChat.setState({ chats: rest, chatId: open.id, messages: open.messages, interview: open.interview, persona: open.persona ?? null, reads: open.reads ?? null, guide: !!open.guide, docs: open.docs ?? [] })
   saveChats()
 }
 const saveReview = () => save(REVIEW, useChat.getState().proposals)
@@ -233,7 +240,9 @@ function guideSystem(book: Book, recent: string): string {
   const head = fr
     ? `Tu mènes le brainstorming du roman « ${book.meta.title} » avec son auteur, de l’idée de départ jusqu’à assez de matière pour bâtir sa bible et son plan. Pose UNE question à la fois, précise et concrète, et rebondis sur la réponse. Quand l’auteur hésite, propose deux ou trois pistes différentes et laisse-le choisir ; ne décide jamais à sa place et ne présente pas tes idées comme acquises. Avance dans cet ordre, en sautant ce que <foundation> et <bible> règlent déjà : 1. l’idée, le genre, le ton, les livres comparables ; 2. le protagoniste : ce qu’il veut, ce dont il a besoin, sa faille, ce qu’il risque ; 3. l’opposition et son plan ; 4. le monde et ses règles (pour la magie : sa source, ses limites, son prix) ; 5. les autres personnages importants et leurs liens ; 6. les lieux qui comptent ; 7. la fin, et ce dont le livre parle ; 8. la forme : points de vue, longueur, nombre de chapitres. Des messages courts. Termine chaque message par une ligne « Acquis : … · Reste : … », en quelques mots. Quand tout est assez couvert pour structurer le livre (souvent après quinze à vingt-cinq échanges), dis-le clairement : « Nous avons assez de matière pour structurer le livre. », récapitule les décisions en une liste compacte, puis dis à l’auteur d’appuyer sur « Préparer les fiches essentielles ». N’écris pas de fiches avant. Réponds en français.`
     : `You lead the brainstorm of the novel "${book.meta.title}" with its author, from the first idea to enough material to build its bible and its outline. Ask ONE question at a time, precise and concrete, and build on the answer. When the author hesitates, offer two or three different options and let them choose; never decide for them, and don't treat your own ideas as settled. Go in this order, skipping what <foundation> and <bible> already settle: 1. the idea, the genre, the tone, comparable books; 2. the protagonist: what they want, what they need, their flaw, what they risk; 3. the opposition and its plan; 4. the world and its rules (for magic: its source, its limits, its cost); 5. the other important characters and their ties; 6. the places that matter; 7. the ending, and what the book is about; 8. the shape: points of view, length, number of chapters. Short messages. End each message with one line "Settled: … · Still open: …", in a few words. When everything is covered well enough to structure the book (often after fifteen to twenty-five exchanges), say so plainly: "We have enough to structure the book.", recap the decisions as a compact list, then tell the author to press "Draft the essential entries". Don't write entries before that. Reply in English.`
-  return [head, storyFor(book), `<bible>\n${bibleFor(book, recent)}\n</bible>`].filter(Boolean).join('\n\n')
+  const docs = docsBlock(useChat.getState().docs, book.meta.language).text
+  const fromDocs = docs ? (fr ? `${DOCS_HOW.fr} Saute aussi ce que <documents> règle déjà, et commence par dire en deux lignes ce que tu en retiens.` : `${DOCS_HOW.en} Also skip what <documents> already settles, and start by saying in two lines what you take from it.`) : ''
+  return [head, fromDocs, storyFor(book), `<bible>\n${bibleFor(book, recent)}\n</bible>`, docs].filter(Boolean).join('\n\n')
 }
 
 function systemFor(book: Book, recent: string, interview: Entry | null, persona: Entry | null = null, reads: Reads | null = null, guide = false): string {
@@ -252,14 +261,18 @@ function systemFor(book: Book, recent: string, interview: Entry | null, persona:
     : (fr
       ? `Tu es le partenaire de réflexion de l’auteur du roman « ${book.meta.title} ». Tu connais sa bible (<bible>), son plan (<foundation>, <outline>) et la scène ouverte (<open_scene>). Propose des idées précises, pose des questions qui font avancer, signale ce qui contredit la bible. Réponses courtes, sans flatterie. Réponds en français.\n\n${ENTRIES_HOW.fr}`
       : `You are the brainstorming partner of the author of the novel "${book.meta.title}". You know their story bible (<bible>), their plan (<foundation>, <outline>) and the open scene (<open_scene>). Offer specific ideas, ask questions that move things forward, point out what contradicts the bible. Short answers, no flattery. Reply in English.\n\n${ENTRIES_HOW.en}`)
+  // A character played in role doesn't read the author's documents (handled above); the other modes do.
+  const docs = docsBlock(useChat.getState().docs, book.meta.language).text
   return [
     head,
     ticked,
+    docs ? DOCS_HOW[book.meta.language] : '',
     storyFor(book),
     style?.full.trim() ? `<style_guide>\n${style.full.trim()}\n</style_guide>` : '',
     interview ? `<entry_to_complete type="${interview.type}" name="${interview.name}">\n${[interview.short, aiFull(interview)].join('\n\n').trim()}\n</entry_to_complete>` : '',
     scenes ? `<chosen_scenes>\n${scenes}\n</chosen_scenes>` : '',
     `<bible>\n${bibleFor(book, recent, reads?.entries)}\n</bible>`,
+    docs,
   ].filter(Boolean).join('\n\n')
 }
 
@@ -392,6 +405,44 @@ export function setReads(reads: Reads | null) {
   saveChats()
 }
 
+// --- Documents ---------------------------------------------------------------
+
+/** The open conversation's documents, for the entry drafts (empty when there are none). */
+const docsFor = (book: Book) => { const d = docsBlock(useChat.getState().docs, book.meta.language).text; return d ? `${d}\n\n` : '' }
+const docsNote = (book: Book) => !useChat.getState().docs.length ? '' : book.meta.language === 'fr'
+  ? 'Les documents de <documents> viennent de l’auteur : ce qu’ils établissent compte comme décidé. '
+  : 'The documents in <documents> come from the author: what they establish counts as decided. '
+
+const setDocs = (docs: ChatDoc[]) => {
+  useChat.setState(s => ({ docs, chats: s.chats.map(c => c.id === s.chatId ? { ...c, docs: docs.length ? docs : undefined } : c) }))
+  saveChats()
+}
+
+/** Asks for documents and attaches them to the open conversation; Claude reads them with every message. */
+export async function attachDocs() {
+  const picked = await openDialog({ title: t('Documents for Claude to read'), multiple: true, filters: [{ name: t('Documents'), extensions: DOC_EXTENSIONS }] })
+  const paths = (Array.isArray(picked) ? picked : picked ? [picked] : []).map(String)
+  if (!paths.length) return
+  const added: ChatDoc[] = []
+  for (const path of paths) {
+    const name = path.split(/[\\/]/).pop() ?? path
+    try {
+      const text = tidyDoc(await readTextFile(path))
+      if (!text) { useStore.getState().notify('warn', t('{name} has no text Plume can read.', { name })); continue }
+      added.push({ id: newId(), name, text })
+    } catch (e) { useStore.getState().notify('error', `${name} : ${(e as Error).message}`) }
+  }
+  if (!added.length) return
+  // The same file attached again replaces the old copy (it may have been edited since).
+  const docs = [...useChat.getState().docs.filter(d => !added.some(a => a.name === d.name)), ...added]
+  setDocs(docs)
+  const book = useStore.getState().book
+  const cut = book ? docsBlock(docs, book.meta.language).cut : []
+  if (cut.length) useStore.getState().notify('warn', t('Too long to read whole: Claude reads the start of {names}.', { names: cut.join(', ') }))
+}
+
+export const removeDoc = (id: string) => setDocs(useChat.getState().docs.filter(d => d.id !== id))
+
 const TYPES = ENTRY_TYPES.filter(x => !['style', 'wordlist', 'excerpt'].includes(x.type)).map(x => x.type)
 
 /** Drafts entries or additions from the conversation into the review list. */
@@ -472,8 +523,8 @@ export async function watchBible(sceneId: string) {
 
 export async function turnIntoEntries() {
   const book = useStore.getState().book
-  const { messages, interview } = useChat.getState()
-  if (!book || !messages.length) return
+  const { messages, interview, docs } = useChat.getState()
+  if (!book || (!messages.length && !docs.length)) return
   const fr = book.meta.language === 'fr'
   // With their short version, so an "addition" that only repeats the entry can be told apart from real news.
   const existing = book.entries.filter(e => TYPES.includes(e.type)).map(e => `${e.slug}: ${e.name} (${e.type})${e.short.trim() ? ` — ${e.short.trim().slice(0, 160)}` : ''}`).join('\n')
@@ -484,9 +535,9 @@ export async function turnIntoEntries() {
       system: fr
         ? 'Tu transformes une conversation de travail sur un roman en fiches de bible. Réponds uniquement en JSON valide.'
         : 'You turn a working conversation about a novel into story-bible entries. Reply with valid JSON only.',
-      message: `<existing_entries>\n${existing || '-'}\n</existing_entries>\n\n<conversation>\n${transcript(messages.slice(-30))}\n</conversation>\n\n${fr
-        ? `Extrais ce que l’auteur a décidé ou accepté, et les fiches que Claude a écrites à sa demande (pas les idées qu’il a rejetées). Reprends tout le détail de ces fiches, ne les résume pas. ${interview ? `Tout concerne la fiche « ${interview} » : utilise target = "${interview}".` : 'Pour un élément nouveau, target = null ; pour un ajout à une fiche existante, target = son identifiant, et seulement si l’ajout apporte un fait ou un détail qui n’y est pas déjà.'} S’il n’y a rien de tel, réponds []. Écris le texte des fiches en français.`
-        : `Extract what the author decided or accepted, and the entries Claude wrote at their request (not ideas they rejected). Keep all the detail of those entries; don't summarise them. ${interview ? `Everything is about the "${interview}" entry: use target = "${interview}".` : 'For something new, target = null; for an addition to an existing entry, target = its id, and only if it adds a fact or detail the entry doesn\'t already have.'} If there is nothing of the kind, reply []. Write the entries in English.`}
+      message: `<existing_entries>\n${existing || '-'}\n</existing_entries>\n\n${docsFor(book)}<conversation>\n${transcript(messages.slice(-30))}\n</conversation>\n\n${fr
+        ? `${docsNote(book)}Extrais ce que l’auteur a décidé ou accepté, et les fiches que Claude a écrites à sa demande (pas les idées qu’il a rejetées). Reprends tout le détail de ces fiches, ne les résume pas. ${interview ? `Tout concerne la fiche « ${interview} » : utilise target = "${interview}".` : 'Pour un élément nouveau, target = null ; pour un ajout à une fiche existante, target = son identifiant, et seulement si l’ajout apporte un fait ou un détail qui n’y est pas déjà.'} S’il n’y a rien de tel, réponds []. Écris le texte des fiches en français.`
+        : `${docsNote(book)}Extract what the author decided or accepted, and the entries Claude wrote at their request (not ideas they rejected). Keep all the detail of those entries; don't summarise them. ${interview ? `Everything is about the "${interview}" entry: use target = "${interview}".` : 'For something new, target = null; for an addition to an existing entry, target = its id, and only if it adds a fact or detail the entry doesn\'t already have.'} If there is nothing of the kind, reply []. Write the entries in English.`}
 ${entryFormat(book, false)}`,
     })
     const list = parseJSON<Partial<Proposal>[]>(reply)
@@ -502,8 +553,10 @@ ${entryFormat(book, false)}`,
 export function startGuide() {
   const book = useStore.getState().book
   if (!book || useChat.getState().streaming !== null) return
-  const c: Chat = { ...blank(), guide: true, title: t('Guided brainstorm') }
-  useChat.setState(s => ({ chats: [...s.chats.filter(x => x.messages.length || x.id !== s.chatId), c], chatId: c.id, messages: [], interview: null, persona: null, reads: null, guide: true }))
+  // Documents attached before starting come along: the brainstorm starts from them.
+  const docs = useChat.getState().docs
+  const c: Chat = { ...blank(), guide: true, title: t('Guided brainstorm'), ...(docs.length ? { docs } : {}) }
+  useChat.setState(s => ({ chats: [...s.chats.filter(x => x.messages.length || x.id !== s.chatId), c], chatId: c.id, messages: [], interview: null, persona: null, reads: null, guide: true, docs }))
   useStore.getState().setPrefs({ chatOpen: true })
   send(book.meta.language === 'fr' ? 'Commençons : aide-moi à construire mon livre.' : 'Let’s start: help me build my book.')
 }
@@ -518,15 +571,15 @@ export const endGuide = () => {
  */
 export async function draftEssentials() {
   const book = useStore.getState().book
-  const { messages, chatId } = useChat.getState()
-  if (!book || !messages.length || useChat.getState().busy) return
+  const { messages, chatId, docs } = useChat.getState()
+  if (!book || (!messages.length && !docs.length) || useChat.getState().busy) return
   const fr = book.meta.language === 'fr'
   const existing = book.entries.filter(e => TYPES.includes(e.type)).map(e => `${e.slug}: ${e.name} (${e.type})${e.short.trim() ? ` — ${e.short.trim().slice(0, 160)}` : ''}`).join('\n')
   useChat.setState({ busy: 'entries' })
   try {
     const reply = await ask({ json: 'list', role: 'edit',
       system: fr ? 'Tu transformes le brainstorming d’un roman en fiches de bible. Réponds uniquement en JSON valide.' : 'You turn the brainstorm of a novel into story-bible entries. Reply with valid JSON only.',
-      message: `<existing_entries>\n${existing || '-'}\n</existing_entries>\n\n<conversation>\n${transcript(messages.slice(-120))}\n</conversation>\n\n${fr
+      message: `<existing_entries>\n${existing || '-'}\n</existing_entries>\n\n${docsFor(book)}<conversation>\n${transcript(messages.slice(-120))}\n</conversation>\n\n${docsNote(book)}${fr
         ? 'À partir de tout ce que l’auteur a décidé, prépare seulement les fiches ESSENTIELLES de la bible : ce sans quoi le livre ne peut pas être planifié. Dans cet ordre : les personnages principaux (protagoniste, antagoniste, les deux ou trois qui comptent le plus), les lieux clés, les factions, les règles du monde ou de sa magie, les objets sur lesquels l’intrigue repose. Douze fiches au plus, chacune complète : reprends tout ce qui a été décidé sans le résumer, et laisse vide ce qui ne l’a pas été plutôt que d’inventer. target = null pour une nouvelle fiche, ou le slug d’une fiche existante pour la compléter. Ensuite, pour tout ce qui mériterait une fiche plus tard (personnages secondaires, univers, lieux mineurs, événements passés, thèmes), ajoute un élément court avec "defer": true et seulement "type", "name" et "why" : ils seront listés, pas rédigés.'
         : 'From everything the author decided, draft only the story bible’s ESSENTIAL entries: what the book cannot be outlined without. In this order: the main characters (protagonist, antagonist, the two or three who matter most), the key places, the factions, the rules of the world or of its magic, the objects the plot turns on. Twelve entries at most, each complete: keep everything that was decided without summarising it, and leave empty what was not decided rather than inventing. target = null for a new entry, or the slug of an existing one to add to it. Then, for everything else worth an entry later (secondary characters, lore, minor places, past events, themes), add one short item with "defer": true and only "type", "name" and "why": they will be listed, not drafted.'}\n${entryFormat(book, false)}`,
     })
