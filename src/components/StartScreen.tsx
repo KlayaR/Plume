@@ -12,7 +12,8 @@ import { createBook, createExample, isBook } from '../lib/project'
 import { ownVoice } from '../lib/voice'
 import { exampleTitle } from '../lib/example'
 import type { BookKind, Lang } from '../lib/types'
-import { importManuscript, loadShelf, type ShelfBook } from '../library'
+import { dropFromShelf, importManuscript, loadShelf, type ShelfBook } from '../library'
+import { showMenu } from '../contextMenu'
 import { numLocale, useT } from '../i18n'
 
 const folderName = (s: string) => s.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '').trim().replace(/[. ]+$/, '') || 'Untitled'
@@ -49,9 +50,30 @@ export default function StartScreen({ version }: { version: string }) {
   const [importing, setImporting] = useState(false)
   const shelf = loadShelf()
 
+  // The library is only a list of folders: these take books off it without touching them.
+  const forget = (roots: string[]) => { useStore.getState().forget(roots); dropFromShelf(roots) }
+  const nameOf = (root: string) => shelf[root]?.title ?? root.split(/[\\/]/).pop() ?? root
+
+  // At start, books whose folder is gone (deleted, moved, renamed) leave the shelf.
+  useEffect(() => {
+    const roots = useStore.getState().recent
+    Promise.all(roots.map(r => isBook(r).catch(() => true))).then(found => {
+      const gone = roots.filter((_, i) => !found[i])
+      if (!gone.length) return
+      notify('warn', t('Taken off the shelf, their folder is gone: {names}', { names: gone.map(nameOf).join(', ') }))
+      forget(gone)
+    })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const openRoot = async (root: string) => {
     try {
-      if (!(await isBook(root))) return notify('error', t('No Plume book in this folder (plume.json is missing).'))
+      if (!(await isBook(root))) {
+        if (useStore.getState().recent.includes(root)) {
+          forget([root])
+          return notify('warn', t('{name} is no longer in its folder: taken off the shelf.', { name: nameOf(root) }))
+        }
+        return notify('error', t('No Plume book in this folder (plume.json is missing).'))
+      }
       await useStore.getState().open(root)
     } catch (e) { notify('error', t('Could not open the book: {e}', { e: String(e) })) }
   }
@@ -67,7 +89,12 @@ export default function StartScreen({ version }: { version: string }) {
   const alone = books.filter(b => !b.series)
 
   const card = (b: ShelfBook) => (
-    <button key={b.root} type="button" className="pl-book" onClick={() => openRoot(b.root)} title={b.root}>
+    <button key={b.root} type="button" className="pl-book" onClick={() => openRoot(b.root)} title={b.root}
+      onContextMenu={e => showMenu(e, [
+        { label: t('Open'), onClick: () => openRoot(b.root) },
+        { separator: true },
+        { label: t('Remove from library'), title: t('Only takes the book off this shelf: its folder stays on disk, and Open folder… brings it back.'), onClick: () => { forget([b.root]); notify('ok', t('{name} taken off the shelf. Its folder is untouched.', { name: b.title })) } },
+      ])}>
       <Cover title={b.title} />
       <span className="pl-book-title">{b.title}</span>
       {b.author && <span className="pl-book-author">{b.author}</span>}

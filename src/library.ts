@@ -27,6 +27,13 @@ export function loadShelf(): Record<string, ShelfBook> {
   try { return JSON.parse(localStorage.getItem(SHELF) ?? '{}') } catch { return {} }
 }
 
+/** Takes books' cards off the shelf (the books themselves are not touched). */
+export function dropFromShelf(roots: string[]) {
+  const shelf = loadShelf()
+  for (const r of roots) delete shelf[r]
+  try { localStorage.setItem(SHELF, JSON.stringify(shelf)) } catch { /* private mode */ }
+}
+
 export const bookWords = (book: Book) => bookCounts(book.chapters).words
 
 /** Keeps the shelf's card for this book up to date. */

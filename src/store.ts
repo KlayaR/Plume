@@ -327,6 +327,8 @@ interface State {
   printing: boolean
 
   open: (root: string) => Promise<void>
+  /** Takes books off the start screen's list; their folders are left alone. */
+  forget: (roots: string[]) => void
   setBook: (b: Book) => void
   /** Writes what is waiting, then closes the book; asks first if something could not be saved. */
   close: () => Promise<void>
@@ -552,6 +554,11 @@ export const useStore = create<State>((set, get) => {
     jump: null,
     printing: false,
 
+    forget: roots => {
+      const recent = get().recent.filter(r => !roots.includes(r))
+      store(RECENT_KEY, recent)
+      set({ recent })
+    },
     open: async root => {
       await get().flush()
       const book = await loadBook(root)

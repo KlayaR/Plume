@@ -7,6 +7,10 @@ Plume stays below 1.0 until every feature works in daily use without known
 bugs (see ROADMAP.md, "Road to 1.0"). Versions 0.10.0 – 0.11.0 were first
 numbered 1.0.0 – 1.1.0 and renumbered on 2026-10-14.
 
+## 0.64.0
+- **Remove a book from the library.** Right-click a book on the start screen → Remove from library. It only takes the book off the shelf: its folder stays on disk, and Open folder… brings it back.
+- **Books whose folder is gone leave the shelf.** At start, Plume checks each book's folder; a book that was deleted, moved or renamed is taken off the shelf, and Plume says which. Clicking such a book does the same instead of showing an error.
+
 ## 0.63.0
 - **Documents in the brainstorm.** The Claude chat has a Documents button: attach your notes, a synopsis, research or a draft (Word, Markdown, text or EPUB) and Claude reads them in full with every message of that conversation, alongside the bible. It builds on what they settle, names the document it uses and points out where they contradict the bible or the plan. The guided brainstorm starts by saying what it takes from them, and Turn into entries and Draft the essentials read them too. Documents stay with their conversation; remove one with its ✕. Very long documents are cut to fit (about 60,000 tokens in all), and Plume tells you which.
 
