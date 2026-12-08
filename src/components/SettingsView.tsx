@@ -299,6 +299,7 @@ function BookTab() {
           <SettingRow label={t('LitRPG and progression')} description={t('System windows and status screens: lines starting with | (| Level: 12). Characters get stats by chapter, and boxes that disagree with them are flagged.')}>
             <Switch checked={sr.litrpg} onChange={v => setSerial({ litrpg: v })} label={t('LitRPG and progression')} />
           </SettingRow>
+          {sr.litrpg && <ProgressionSettings />}
           <SettingRow label={t('Thread alert')} description={t('An open thread untouched for this many chapters is flagged (Plan → Threads).')}>
             <input className="sk-input pl-num" type="number" min={2} max={100} value={sr.threadGap} onChange={e => setSerial({ threadGap: num(e.target.value, 2, 100) })} />
           </SettingRow>
@@ -421,5 +422,59 @@ function BackupSection() {
       </SettingRow>
       {list.length > 1 && <p className="sk-hint">{t('{n} backups kept.', { n: list.length })}</p>}
     </SettingsSection>
+  )
+}
+
+/** Comma or line separated names. */
+const nameList = (v: string) => v.split(/[,\n]/).map(x => x.trim()).filter(Boolean)
+
+/** "Agility +2, Strength +1" ↔ { Agility: 2, Strength: 1 }. */
+const fixedText = (f: Record<string, number>) => Object.entries(f).map(([k, v]) => `${k} ${v >= 0 ? '+' : ''}${v}`).join(', ')
+function readFixed(v: string): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const part of v.split(/[,\n]/)) {
+    const m = /^\s*(.+?)\s*([+-]?\d+(?:[.,]\d+)?)\s*$/.exec(part)
+    if (m) out[m[1]] = Number(m[2].replace(',', '.'))
+  }
+  return out
+}
+
+/** LitRPG: the power ladder, the level-up rules, and the alert for chapters without a reward. */
+function ProgressionSettings() {
+  const book = useStore(s => s.book)!
+  const t = useT()
+  const sr = serialOf(book)
+  const setSerial = (patch: Partial<Serial>) => useStore.getState().updateMeta({ serial: { ...serialOf(useStore.getState().book!), ...patch } })
+  const ladder = sr.ladder ?? { stat: '', tiers: [] }
+  const math = sr.math ?? { level: '', free: '', perLevel: 0, attributes: [], fixed: {} }
+  const setMath = (patch: Partial<typeof math>) => setSerial({ math: { ...math, ...patch } })
+  // Typed text is kept as typed until the field is left, so commas and spaces don't vanish mid-word.
+  const [tiers, setTiers] = useState(ladder.tiers.join(', '))
+  const [attrs, setAttrs] = useState(math.attributes.join(', '))
+  const [fixed, setFixed] = useState(fixedText(math.fixed))
+  return (
+    <>
+      <SettingRow label={t('Power ladder')} description={t('The tiers from lowest to highest (Iron, Bronze, Silver, Gold, Diamond), read from one of the characters’ stats. Plan → Progression shows who stands where at any chapter, and flags a fall, a skipped tier or a value not on the ladder.')}>
+        <span className="pl-stack pl-progress-set">
+          <input className="sk-input" value={ladder.stat} placeholder={t('Rank')} onChange={e => setSerial({ ladder: { ...ladder, stat: e.target.value } })} aria-label={t('Stat')} />
+          <input className="sk-input" value={tiers} placeholder="Iron, Bronze, Silver, Gold, Diamond" onChange={e => setTiers(e.target.value)} onBlur={() => setSerial({ ladder: { ...ladder, tiers: nameList(tiers) } })} aria-label={t('Tiers')} />
+        </span>
+      </SettingRow>
+      <SettingRow label={t('Level-up points')} description={t('Points each level gives to spend, the stats they go to, and what a level adds by itself. Plan → Progression flags a level-up whose numbers don’t add up. Bonuses from items or titles show there too: you judge.')}>
+        <span className="pl-stack pl-progress-set">
+          <input className="sk-input" value={math.level} placeholder={t('Level')} title={t('Level stat')} onChange={e => setMath({ level: e.target.value })} aria-label={t('Level stat')} />
+          <span className="pl-row">
+            <input className="sk-input pl-num" type="number" min={0} value={math.perLevel} onChange={e => setMath({ perLevel: Math.max(0, Number(e.target.value) || 0) })} aria-label={t('Points per level')} />
+            <span>{t('points per level')}</span>
+          </span>
+          <input className="sk-input" value={math.free} placeholder={t('Free points')} title={t('Free points stat')} onChange={e => setMath({ free: e.target.value })} aria-label={t('Free points stat')} />
+          <input className="sk-input" value={attrs} placeholder={t('Strength, Agility, Endurance, Perception')} onChange={e => setAttrs(e.target.value)} onBlur={() => setMath({ attributes: nameList(attrs) })} aria-label={t('Stats the points go to')} />
+          <input className="sk-input" value={fixed} placeholder={t('Each level also gives: Agility +2, Strength +1')} onChange={e => setFixed(e.target.value)} onBlur={() => setMath({ fixed: readFixed(fixed) })} aria-label={t('Each level also gives')} />
+        </span>
+      </SettingRow>
+      <SettingRow label={t('Reward alert')} description={t('This many written chapters without a level, tier, ability or item gained is flagged (Plan → Progression).')}>
+        <input className="sk-input pl-num" type="number" min={2} max={100} value={sr.rewardGap} onChange={e => setSerial({ rewardGap: Math.max(2, Math.min(100, Math.round(Number(e.target.value) || 2))) })} />
+      </SettingRow>
+    </>
   )
 }

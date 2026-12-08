@@ -1,6 +1,6 @@
 // Bible entries and scenes as Markdown files with a YAML header.
 import YAML from 'yaml'
-import type { Entry, EntryType, ExcerptKind, Fact, Include, Rank, Scene, SceneStatus, VoiceCard } from './types'
+import type { Ability, Entry, EntryType, ExcerptKind, Fact, Fight, Include, Item, Rank, Scene, SceneStatus, VoiceCard } from './types'
 import { EMPTY_VOICE, ENTRY_TYPES, RANKS } from './types'
 
 /** `broken`: the header is there but isn't valid YAML (edited by hand, a sync conflict): its fields read as empty. */
@@ -96,6 +96,8 @@ export function parseEntry(path: string, text: string): Entry {
     stats: Array.isArray(data.stats)
       ? (data.stats as Record<string, unknown>[]).filter(x => x && typeof x === 'object' && x.name).map(x => ({ name: String(x.name), value: String(x.value ?? ''), from: Math.max(1, Number(x.from) || 1) }))
       : undefined,
+    abilities: some(rows(data.abilities).map((x): Ability => ({ name: String(x.name), rank: str(x.rank) ?? '', cost: str(x.cost) ?? '', cooldown: str(x.cooldown) ?? '', text: str(x.text) ?? '', from: chapterNo(x.from) ?? 1, ...until(x.to), ...(x.was ? { was: String(x.was) } : {}) }))),
+    items: some(rows(data.items).map((x): Item => ({ name: String(x.name), text: str(x.text) ?? '', from: chapterNo(x.from) ?? 1, ...until(x.to) }))),
     fields: data.fields && typeof data.fields === 'object' ? Object.fromEntries(Object.entries(data.fields as object).map(([k, v]) => [k, String(v ?? '')])) : undefined,
     extra: rest(data, ENTRY_KEYS),
     slug,
@@ -112,8 +114,20 @@ export function parseEntry(path: string, text: string): Entry {
   }
 }
 
-const ENTRY_KEYS = ['type', 'name', 'aliases', 'include', 'links', 'rank', 'voice', 'knows', 'unaware', 'later', 'notes', 'sends', 'detect', 'tags', 'image', 'kind', 'resolved', 'stats', 'fields']
-const SCENE_KEYS = ['id', 'title', 'pov', 'status', 'note', 'time', 'place', 'lines', 'summary', 'summaryOf', 'comments', 'tension', 'passes', 'beats', 'reveals', 'seeds', 'arc', 'pace', 'cast', 'locked', 'voiceRef']
+const ENTRY_KEYS = ['type', 'name', 'aliases', 'include', 'links', 'rank', 'voice', 'knows', 'unaware', 'later', 'notes', 'sends', 'detect', 'tags', 'image', 'kind', 'resolved', 'stats', 'abilities', 'items', 'fields']
+const SCENE_KEYS = ['id', 'title', 'pov', 'status', 'note', 'time', 'place', 'lines', 'summary', 'summaryOf', 'comments', 'tension', 'passes', 'beats', 'reveals', 'seeds', 'arc', 'pace', 'cast', 'locked', 'voiceRef', 'fight']
+/** A list of named rows in the YAML header (abilities, items). */
+const rows = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]).filter(x => x && typeof x === 'object' && x.name) : [])
+const chapterNo = (v: unknown) => (v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? undefined : Math.max(1, Number(v)))
+const some = <T,>(a: T[]) => (a.length ? a : undefined)
+const until = (v: unknown) => { const n = chapterNo(v); return n ? { to: n } : {} }
+const filledRows = <T,>(list: T[] | undefined) => (list?.length ? list.map(r => Object.fromEntries(Object.entries(r as object).filter(([, v]) => v !== '' && v !== undefined))) : undefined)
+function parseFight(v: unknown): Fight | undefined {
+  if (!v || typeof v !== 'object') return undefined
+  const f = v as Record<string, unknown>
+  const moves = Array.isArray(f.moves) ? (f.moves as Record<string, unknown>[]).filter(m => m && typeof m === 'object').map(m => ({ who: String(m.who ?? ''), use: String(m.use ?? ''), note: String(m.note ?? '') })) : []
+  return { cast: asList(f.cast), moves }
+}
 const rest = (data: Record<string, unknown>, known: string[]) => Object.fromEntries(Object.entries(data).filter(([k]) => !known.includes(k)))
 const filled = (v: VoiceCard | undefined) => (v && Object.values(v).some(x => x.trim()) ? v : undefined)
 const filledFields = (f: Entry['fields']) => { const kept = Object.entries(f ?? {}).filter(([, v]) => v.trim()); return kept.length ? Object.fromEntries(kept) : undefined }
@@ -123,7 +137,7 @@ export function serializeEntry(e: Entry): string {
   if (e.aliases.length) data.aliases = e.aliases
   data.include = e.include
   if (e.links.length) data.links = e.links
-  Object.assign(data, { rank: e.rank, voice: filled(e.voice), knows: e.knows, unaware: e.unaware, later: e.later || undefined, notes: e.notes || undefined, sends: e.sends && Object.keys(e.sends).length ? e.sends : undefined, detect: e.detect === false ? false : undefined, tags: e.tags?.length ? e.tags : undefined, image: e.image, kind: e.kind, resolved: e.resolved, stats: e.stats?.length ? e.stats : undefined, fields: filledFields(e.fields) }, e.extra)
+  Object.assign(data, { rank: e.rank, voice: filled(e.voice), knows: e.knows, unaware: e.unaware, later: e.later || undefined, notes: e.notes || undefined, sends: e.sends && Object.keys(e.sends).length ? e.sends : undefined, detect: e.detect === false ? false : undefined, tags: e.tags?.length ? e.tags : undefined, image: e.image, kind: e.kind, resolved: e.resolved, stats: e.stats?.length ? e.stats : undefined, abilities: filledRows(e.abilities), items: filledRows(e.items), fields: filledFields(e.fields) }, e.extra)
   const body = [
     `## Short\n${e.short.trim()}`,
     `## Full\n${e.full.trim()}`,
@@ -158,6 +172,7 @@ export function parseScene(path: string, text: string): Scene {
     cast: data.cast ? asList(data.cast) : undefined,
     locked: data.locked === true ? true : undefined,
     voiceRef: data.voiceRef === true ? true : data.voiceRef === false ? false : undefined,
+    fight: parseFight(data.fight),
     comments: Array.isArray(data.comments)
       ? (data.comments as Record<string, unknown>[]).map(c => ({ id: String(c.id ?? ''), quote: String(c.quote ?? ''), text: String(c.text ?? ''), date: String(c.date ?? ''), ...(Number.isFinite(Number(c.at)) && c.at !== undefined ? { at: Number(c.at) } : {}) }))
       : [],
@@ -171,6 +186,7 @@ export function serializeScene(s: Scene): string {
     note: s.note, time: s.time, place: s.place ?? undefined, lines: s.lines?.length ? s.lines : undefined,
     summary: s.summary, summaryOf: s.summaryOf, tension: s.tension, passes: s.passes?.length ? s.passes : undefined, comments: s.comments?.length ? s.comments : undefined,
     beats: s.beats?.length ? s.beats : undefined, reveals: s.reveals || undefined, seeds: s.seeds || undefined, arc: s.arc || undefined, pace: s.pace || undefined, cast: s.cast?.length ? s.cast : undefined, locked: s.locked || undefined, voiceRef: s.voiceRef,
+    fight: s.fight && (s.fight.cast.length || s.fight.moves.length) ? s.fight : undefined,
     ...s.extra,
   }, `\n${s.text}`)
 }

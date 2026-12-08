@@ -12,6 +12,7 @@ import { bookOwnVoice, expandVariables, MY_VOICE, promptFor, promptText, resolve
 import { FANTASY_STYLE } from './defaults'
 import { aiBlocks } from './blocks'
 import { arcsOf, isLitRPG, isSerial, statsAt } from './serial'
+import { kitLines } from './progression'
 
 /** Entry types that are never looked for in the text. */
 const UNNAMED = new Set(['style', 'wordlist', 'excerpt'])
@@ -162,7 +163,9 @@ export function renderEntry(e: Entry, mode: Mode, chapter: number, lang: Lang, b
   // LitRPG: the numbers as they stand at this chapter, so status screens stay consistent.
   const now = statsAt(e.stats, chapter)
   const stats = now.length ? `${lang === 'fr' ? 'Statistiques à ce stade' : 'Stats at this point'} : ${now.map(s => `${s.name} ${s.value}`).join(', ')}` : ''
-  return [head, ...fieldLines(e, defs, mode), body?.trim(), facts.length ? `${label}\n${facts.join('\n')}` : '', stats, knows, unaware, voiceBlock(e, lang, pov || !prose), '</entry>'].filter(Boolean).join('\n')
+  // Abilities and items as they stand at this chapter; what each does with the full version or for the point of view.
+  const kit = kitLines(e, chapter, lang, mode === 'full' || pov)
+  return [head, ...fieldLines(e, defs, mode), body?.trim(), facts.length ? `${label}\n${facts.join('\n')}` : '', stats, ...kit, knows, unaware, voiceBlock(e, lang, pov || !prose), '</entry>'].filter(Boolean).join('\n')
 }
 
 /** Samples of the author's prose, at most this many words in all (cached, so cheap after the first call). */

@@ -29,8 +29,8 @@ const SERIAL: Record<Lang, string> = {
 
 /** LitRPG: how system windows are written, and keeping the numbers right. */
 const LITRPG: Record<Lang, string> = {
-  fr: '- Les fenêtres du système, écrans de statut et notifications s’écrivent en lignes qui commencent par « | », une information par ligne (| Niveau : 12). Leurs chiffres suivent les statistiques de la bible à ce stade ; une montée de niveau ou de stat se montre dans une de ces fenêtres.',
-  en: '- System windows, status screens and notifications are written as lines starting with "| ", one item per line (| Level: 12). Their numbers follow the stats in the bible at this point; a level-up or a stat gain shows in one of those windows.',
+  fr: '- Les fenêtres du système, écrans de statut et notifications s’écrivent en lignes qui commencent par « | », une information par ligne (| Niveau : 12). Leurs chiffres suivent les statistiques de la bible à ce stade ; une montée de niveau ou de stat se montre dans une de ces fenêtres. Un personnage n’utilise que les compétences et objets listés pour lui à ce stade, à leur rang, avec leur coût et leur temps de recharge.',
+  en: '- System windows, status screens and notifications are written as lines starting with "| ", one item per line (| Level: 12). Their numbers follow the stats in the bible at this point; a level-up or a stat gain shows in one of those windows. A character uses only the abilities and items listed for them at this point, at their rank, with their cost and cooldown.',
 }
 
 export function systemRules(lang: Lang, title: string, opts: { adult?: boolean; sceneRules?: SceneRule[]; tense?: string; samples?: boolean; serial?: boolean; litrpg?: boolean; voiceCards?: boolean } = {}): string {

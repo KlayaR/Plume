@@ -6,6 +6,7 @@ import type { ArcPlan, Book, Chapter, Entry, Serial, Stat, Thread } from './type
 import { DEFAULT_SERIAL } from './types'
 import { chapterLabels } from './chapters'
 import { countWords, firstWords, foldText, lastWords } from './text'
+import { isGainKey } from './progression'
 
 export const isSerial = (book: Book) => book.meta.kind === 'serial'
 export const serialOf = (book: Book): Serial => ({ ...DEFAULT_SERIAL, ...(book.meta.serial ?? {}) })
@@ -205,6 +206,7 @@ export function readBox(lines: string[]): { name: string | null; stats: { name: 
     const m = /^\s*([^:：]{1,40}?)\s*[:：]\s*(.+?)\s*$/.exec(l)
     if (!m) continue
     if (NAME_KEYS.has(foldText(m[1]))) { name = m[2]; continue }
+    if (isGainKey(m[1])) continue
     stats.push({ name: m[1].trim(), value: m[2].trim() })
   }
   return { name, stats }

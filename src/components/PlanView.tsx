@@ -23,6 +23,7 @@ import { ShowEverything } from './BibleView'
 import OutlineView, { CardEditor } from './OutlineView'
 import GridView from './GridView'
 import { Arcs, Release, Threads } from './SerialPlan'
+import Progression from './Progression'
 
 const TABS: [PlanTab, string][] = [['outline', 'Outline'], ['grid', 'Grid']]
 /** A web novel plans by arcs and by release instead of one structure. */
@@ -35,9 +36,10 @@ const SERIAL_ANALYSIS: [PlanTab, string][] = [['threads', 'Threads'], ...SHARED_
 export default function PlanView() {
   const simple = useStore(s => s.prefs.simple)
   const serial = useStore(s => s.book?.meta.kind === 'serial')
+  const litrpg = useStore(s => s.book?.meta.kind === 'serial' && !!s.book.meta.serial?.litrpg)
   const chosen = useStore(s => s.planTab)
   const tabs = (serial ? SERIAL_TABS : TABS).filter(([id]) => !simple || id !== 'grid')
-  const analysis = serial ? SERIAL_ANALYSIS : ANALYSIS
+  const analysis = serial ? (litrpg ? [SERIAL_ANALYSIS[0], ['progression', 'Progression'] as [PlanTab, string], ...SERIAL_ANALYSIS.slice(1)] : SERIAL_ANALYSIS) : ANALYSIS
   const isAnalysis = (x: PlanTab) => analysis.some(([id]) => id === x)
   // Beginner mode keeps the main tabs; the analysis ones come with "Show everything". A tab of the other kind of book falls back to the Outline.
   const known = chosen === 'board' || [...tabs, ...analysis].some(([id]) => id === chosen)
@@ -73,6 +75,7 @@ export default function PlanView() {
         {tab === 'arcs' && <><Tension /><Arcs /></>}
         {tab === 'release' && <Release />}
         {tab === 'threads' && <Threads />}
+        {tab === 'progression' && <Progression />}
         {tab === 'timeline' && <Timeline />}
         {tab === 'lines' && <><Promises /><Lines /></>}
         {tab === 'dashboard' && <Dashboard />}

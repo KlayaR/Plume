@@ -27,7 +27,8 @@ import { beatFlags, beatTension } from './structures'
 import { lastWords, locateQuote, slugify } from './text'
 import { allowedKinds, chapterLabels, enterStartsScene } from './chapters'
 import { countSigns, textStats } from './stats'
-import type { Book, Entry, Scene } from './types'
+import type { Ability, Book, Entry, Scene } from './types'
+import { abilitiesAt, abilityLabel, checkFight, cooldownMoves, costsOf, droughts, fightBeats, gains, itemClashes, ladderIssues, mathIssues, mergeAbilities, mergeItems, powerAt, readGains, tierOf } from './progression'
 import { DEFAULT_AI, DEFAULT_VOICE, EMPTY_VOICE, ENTRY_TYPES, FAMILIES, VOICE_TYPES, familyOf } from './types'
 import { adverbs, passives, echoes, openingKind, pronounRuns, sameOpenings, senses, sentences, spellingVariants } from './analysis'
 import { backupsToRemove, versionsToRemove } from './backups'
@@ -1466,6 +1467,104 @@ describe('web novels', () => {
     // The AI gets the values as they stand at the chapter.
     const ctx = buildContext({ book: serialBook(chapters, [kael]), chapter: 80, pov: 'kael', action: 'continue', instruction: '', before: 'Kael ran.', selection: '', after: '', overrides: {} })
     expect(ctx.message).toContain('Stats at this point : Level 12, Strength 30')
+  })
+  describe('progression', () => {
+    const lit = (chapters: Chapter[], entries: Entry[], serial: Partial<Book['meta']['serial'] & object> = {}): Book => {
+      const b = serialBook(chapters, entries)
+      return { ...b, meta: { ...b.meta, serial: { ...b.meta.serial!, litrpg: true, ...serial } } }
+    }
+    const blank = (n: number, text = 'text') => Array.from({ length: n }, (_, i) => ch(`c${i}`, text))
+
+    it('keeps abilities by chapter: ranks, evolutions and endings', () => {
+      const list: Ability[] = [
+        { name: 'Sword Mastery', rank: 'Common', cost: '', cooldown: '', text: '', from: 1 },
+        { name: 'Sword Mastery', rank: 'Rare', cost: '', cooldown: '', text: '', from: 20 },
+        { name: 'Sword Saint', rank: 'Epic', cost: '', cooldown: '', text: '', from: 50, was: 'Sword Mastery' },
+        { name: 'Torch', rank: '', cost: '5 mana', cooldown: '', text: 'Light.', from: 1, to: 10 },
+      ]
+      expect(abilitiesAt(list, 5).map(a => abilityLabel(a))).toEqual(['Sword Mastery (Common)', 'Torch (5 mana)'])
+      expect(abilitiesAt(list, 30).map(a => abilityLabel(a))).toEqual(['Sword Mastery (Rare)'])
+      expect(abilitiesAt(list, 60).map(a => a.name)).toEqual(['Sword Saint'])
+      // Through the file and back.
+      const kael = entry({ slug: 'kael', name: 'Kael', abilities: list, items: [{ name: 'Cloak', text: 'Hides.', from: 3, to: 9 }] })
+      const back = parseEntry(kael.path, serializeEntry(kael))
+      expect(back.abilities).toEqual(list)
+      expect(back.items).toEqual(kael.items)
+      expect(parseEntry('bible/characters/x.md', serializeEntry(entry({}))).abilities).toBeUndefined()
+      // Claude gets them as they stand at the chapter.
+      const ctx = buildContext({ book: lit(blank(5, ''), [kael]), chapter: 5, pov: 'kael', action: 'continue', instruction: '', before: 'Kael ran.', selection: '', after: '', overrides: {} })
+      expect(ctx.message).toContain('Abilities at this point :\n- Sword Mastery (Common)\n- Torch (5 mana) : Light.')
+      expect(ctx.message).toContain('- Cloak : Hides.')
+    })
+
+    it('reads skills and items announced in a box, without taking them for stats', () => {
+      const lines = ['Level up!', 'Name: Kael', 'Level: 13', 'New skill: Shadow Step (Rare)', 'Item obtained: Wolf Fang x3']
+      expect(readBox(lines).stats).toEqual([{ name: 'Level', value: '13' }])
+      const g = readGains(lines)
+      expect(g).toEqual({ abilities: [{ name: 'Shadow Step', rank: 'Rare' }], items: ['Wolf Fang'] })
+      let a = mergeAbilities([], g.abilities, 12)
+      expect(mergeAbilities(a, g.abilities, 14)).toEqual(a)
+      a = mergeAbilities(a, [{ name: 'shadow step', rank: 'Epic' }], 30)
+      expect(abilitiesAt(a, 31).map(a => abilityLabel(a))).toEqual(['Shadow Step (Epic)'])
+      expect(abilitiesAt(a, 20).map(a => abilityLabel(a))).toEqual(['Shadow Step (Rare)'])
+      expect(mergeItems(mergeItems([], g.items, 12), g.items, 13)).toHaveLength(1)
+    })
+
+    it('puts everyone on the power ladder and flags drops, skips and unknown tiers', () => {
+      const ladder = { stat: 'Rank', tiers: ['Iron', 'Bronze', 'Silver', 'Gold', 'Diamond'] }
+      const jason = entry({ slug: 'jason', name: 'Jason', stats: [{ name: 'Rank', value: 'Iron', from: 1 }, { name: 'Rank', value: 'Bronze rank', from: 20 }, { name: 'Rank', value: 'Gold', from: 40 }] })
+      const humphrey = entry({ slug: 'humphrey', name: 'Humphrey', stats: [{ name: 'rank', value: 'Silver', from: 1 }, { name: 'Rank', value: 'Bronze', from: 30 }, { name: 'Rank', value: 'Platinum', from: 35 }] })
+      const book = lit(blank(5), [jason, humphrey], { ladder })
+      expect(tierOf('silver-rank', ladder)).toBe(2)
+      expect(tierOf('Ironclad', ladder)).toBe(-1)
+      expect(powerAt(book, 25).map(p => `${p.who} ${p.tier}`)).toEqual(['Humphrey 2', 'Jason 1'])
+      expect(ladderIssues(book).map(i => `${i.who} ${i.chapter} ${i.kind}`)).toEqual(['Humphrey 30 drop', 'Humphrey 35 unknown', 'Jason 40 jump'])
+    })
+
+    it('checks that level-ups add up', () => {
+      const math = { level: 'Level', free: 'Free points', perLevel: 5, attributes: ['Strength', 'Agility'], fixed: { Agility: 2 } }
+      const s = (from: number, l: number, str: number, agi: number, free: number) => [{ name: 'Level', value: String(l), from }, { name: 'Strength', value: String(str), from }, { name: 'Agility', value: String(agi), from }, { name: 'Free points', value: String(free), from }]
+      // 10 → 12: 10 points + 4 Agility. Chapter 20 spends 6, keeps 4, Agility +4 fixed: fine. Chapter 30 spends 4 free: fine. Chapter 40: one level, 9 points.
+      const kael = entry({ slug: 'kael', name: 'Kael', stats: [...s(1, 10, 20, 20, 0), ...s(20, 12, 26, 24, 4), ...s(30, 12, 30, 24, 0), ...s(40, 13, 39, 26, 0)] })
+      const book = lit(blank(5), [kael], { math })
+      expect(mathIssues(book)).toEqual([{ slug: 'kael', who: 'Kael', chapter: 40, kind: 'sum', expected: 5, found: 9, levels: 1 }])
+    })
+
+    it('finds the rewards and the long stretches without any', () => {
+      const kael = entry({ slug: 'kael', name: 'Kael',
+        stats: [{ name: 'Level', value: '1', from: 1 }, { name: 'Level', value: '2', from: 3 }, { name: 'Level', value: '3', from: 18 }],
+        abilities: [{ name: 'Dash', rank: '', cost: '', cooldown: '', text: '', from: 5 }],
+        items: [{ name: 'Cloak', text: '', from: 6, to: 12 }] })
+      const mira = entry({ slug: 'mira', name: 'Mira', items: [{ name: 'Cloak', text: '', from: 10 }] })
+      const book = lit(blank(25), [kael, mira], { rewardGap: 8 })
+      expect(gains(book).filter(g => g.slug === 'kael').map(g => `${g.chapter} ${g.kind}`)).toEqual(['3 level', '5 ability', '6 item', '18 level'])
+      expect(droughts(book, 'kael')).toEqual([{ from: 7, to: 17 }])
+      // Mira's cloak at chapter 10 breaks the stretch when anyone counts.
+      expect(droughts(book)).toEqual([])
+      expect(itemClashes(book)).toEqual([{ name: 'Cloak', a: 'Kael', b: 'Mira', chapter: 10 }])
+    })
+
+    it('plans a fight against what each one has: known, cooldown, mana', () => {
+      expect(costsOf('10 MP + 5 stamina', ['MP', 'Stamina', 'Level'])).toEqual([{ stat: 'MP', amount: 10 }, { stat: 'Stamina', amount: 5 }])
+      expect(costsOf('20 mana', ['Mana Points'])).toEqual([{ stat: 'Mana Points', amount: 20 }])
+      expect(cooldownMoves('2 turns')).toBe(2)
+      expect(cooldownMoves('10 s')).toBe(1)
+      expect(cooldownMoves('1 day')).toBe(Infinity)
+      expect(cooldownMoves('none')).toBe(0)
+      const kael = entry({ slug: 'kael', name: 'Kael', stats: [{ name: 'Mana', value: '50', from: 1 }],
+        abilities: [{ name: 'Fireball', rank: 'Rare', cost: '20 mana', cooldown: '1 turn', text: '', from: 1 }, { name: 'Meteor', rank: '', cost: '', cooldown: '', text: '', from: 40 }],
+        items: [{ name: 'Potion', text: '', from: 1 }] })
+      const book = lit(blank(5), [kael])
+      const fight = { cast: ['kael'], moves: [
+        { who: 'kael', use: 'Fireball', note: 'Opens' }, { who: 'kael', use: 'Fireball', note: '' }, { who: 'kael', use: '', note: 'Dodges' },
+        { who: 'kael', use: 'Fireball', note: '' }, { who: 'kael', use: 'Fireball', note: '' }, { who: 'kael', use: 'Meteor', note: '' }, { who: 'kael', use: 'Potion', note: 'Drinks' },
+      ] }
+      const checks = checkFight(book, fight, 5)
+      expect(checks.map(c => c.problems.map(p => p.kind).join('+'))).toEqual(['', 'cooldown', '', '', 'cooldown+cost', 'unknown', ''])
+      expect(checks[0].left).toEqual({ Mana: 30 })
+      expect(fightBeats(book, fight, 5)[0]).toBe('Kael — Fireball (Rare; 20 mana; cooldown 1 turn) : Opens')
+      expect(fightBeats(book, fight, 5)[6]).toBe('Kael — Potion (item) : Drinks')
+    })
   })
   it('copies a chapter for Royal Road and gives its title', () => {
     const c = { ...ch('a', ''), title: 'The Gate', scenes: [scene('s1', 'She *ran*.\n| Level up!\n| Level: 2'), scene('s2', 'Night fell.')] }

@@ -7,6 +7,15 @@ Plume stays below 1.0 until every feature works in daily use without known
 bugs (see ROADMAP.md, "Road to 1.0"). Versions 0.10.0 – 0.11.0 were first
 numbered 1.0.0 – 1.1.0 and renumbered on 2026-10-14.
 
+## 0.62.0
+Progression fantasy: abilities, items, a power ladder, level-ups that add up, the rhythm of rewards, and fights planned move by move. All in LitRPG web novels (Settings → This book).
+- **Abilities and items by chapter.** A character's bible entry now has Abilities (rank, cost, cooldown, what it does, from and until a chapter, what it evolved from) and Items (from and until a chapter). Right-click a status box with “New skill: Shadow Step (Rare)” or “Item: Wolf Fang” to add them. Claude reads each character's abilities and items as they stand at the chapter it writes, at their rank, and is told to use only those.
+- **Power ladder.** Name the tiers (Iron, Bronze, Silver, Gold…) and the stat they're read from. Plan → Analysis → Progression shows who stands on which tier at any chapter, and flags a fall, a skipped tier or a value that isn't on the ladder.
+- **Level-ups that add up.** Set the points each level gives, the stats they go to and what a level adds by itself (Agility +2): a level-up whose numbers don't match is flagged, as are free points below zero.
+- **The rhythm of rewards.** Plan → Progression draws every level, tier, new ability, rank-up and item across the chapters, for one character or everyone, shades the stretches without any (8 chapters by default) and flags two tier-ups too close together. It also shows who holds each item, and an item held by two characters at once. The Dashboard counts them.
+- **Fight planner.** Right-click in a scene → Plan a fight: the fighters with their stats, abilities and items at this chapter, then the fight move by move. Each move is checked: an ability they don't have yet, one still on cooldown, not enough mana left. The plan stays with the scene, and Add to the scene's beats hands it to Beats to prose.
+- **A more compact look**, shared with the other apps: smaller type and spacing, amber accent, the selected sidebar item marked with a bar.
+
 ## 0.61.1
 - The window size and place are now also saved while you use the app, so they survive a Windows shutdown or an update, not only a normal close.
 

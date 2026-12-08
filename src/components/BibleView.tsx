@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { ask } from '@tauri-apps/plugin-dialog'
 import { ChevronDown, ChevronRight, FileText, History, ImagePlus, MessageCircle, MessagesSquare, Plus, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { MORE_TABS, useStore, type BibleTab } from '../store'
-import { EMPTY_VOICE, FAMILIES, RANKS, typeInfo, VOICE_TYPES, type Entry, type EntryType, type Include, type Rank, type Stat, type VoiceCard } from '../lib/types'
+import { EMPTY_VOICE, FAMILIES, RANKS, typeInfo, VOICE_TYPES, type Entry, type EntryType, type Include, type Rank, type Stat, type VoiceCard, type Ability, type Item } from '../lib/types'
 import { isLitRPG } from '../lib/serial'
 import { formatFact, parseFact } from '../lib/bible'
 import { buildMatcher, findMentions } from '../lib/context'
@@ -351,6 +351,8 @@ export function EntryEditor({ entry }: { entry: Entry }) {
           </div>
           {entry.type === 'character' && <VoiceEditor entry={entry} update={update} />}
           {entry.type === 'character' && (isLitRPG(book) || !!entry.stats?.length) && <StatsEditor entry={entry} update={update} />}
+          {entry.type === 'character' && (isLitRPG(book) || !!entry.abilities?.length) && <AbilitiesEditor entry={entry} update={update} />}
+          {entry.type === 'character' && (isLitRPG(book) || !!entry.items?.length) && <ItemsEditor entry={entry} update={update} />}
           <div className="sk-field">
             <label htmlFor="ee-facts">{t('Facts')}</label>
             <textarea id="ee-facts" className="sk-input" rows={4} value={facts} placeholder={'- [ch 3–8] Carries the sword Aube.\n- [ch 12+] Blind in the left eye.'}
@@ -432,6 +434,78 @@ function StatsEditor({ entry, update }: { entry: Entry; update: (p: Partial<Entr
         <button type="button" className="sk-btn sk-btn-ghost sk-btn-sm" onClick={() => set([...stats, { name: '', value: '', from: Math.max(1, ...stats.map(s => s.from)) }])}>+ {t('Stat')}</button>
       </div>
       <span className="sk-hint">{t('A new row for a stat from a later chapter keeps the old value before it. Right-click a status box in the text to read the stats from it.')}</span>
+    </div>
+  )
+}
+
+/** A chapter number, or nothing for "until now". */
+const chapterOrNone = (v: string) => (v.trim() === '' ? undefined : Math.max(1, Number(v) || 1))
+const byChapter = <T extends { from: number }>(list: T[]) => [...list].sort((a, b) => a.from - b.from)
+
+/** LitRPG: the character's abilities, each from a chapter on; the AI gets those they have at the chapter being written, at their rank. */
+function AbilitiesEditor({ entry, update }: { entry: Entry; update: (p: Partial<Entry>) => void }) {
+  const t = useT()
+  const list = entry.abilities ?? []
+  const set = (next: Ability[]) => update({ abilities: byChapter(next) })
+  const patch = (i: number, p: Partial<Ability>) => update({ abilities: list.map((a, j) => (j === i ? { ...a, ...p } : a)) })
+  const names = [...new Set(list.map(a => a.name.trim()).filter(Boolean))]
+  return (
+    <div className="sk-field">
+      <label>{t('Abilities')}</label>
+      <div className="pl-stats-table">
+        {list.map((a, i) => (
+          <div key={i} className="pl-kit">
+            <div className="pl-row">
+              <input className="sk-input" value={a.name} placeholder={t('Shadow Step')} onChange={e => patch(i, { name: e.target.value })} aria-label={t('Ability')} />
+              <input className="sk-input pl-kit-short" value={a.rank} placeholder={t('Rank')} onChange={e => patch(i, { rank: e.target.value })} aria-label={t('Rank')} />
+              <input className="sk-input pl-kit-short" value={a.cost} placeholder={t('20 mana')} onChange={e => patch(i, { cost: e.target.value })} aria-label={t('Cost')} />
+              <input className="sk-input pl-kit-short" value={a.cooldown} placeholder={t('Cooldown')} onChange={e => patch(i, { cooldown: e.target.value })} aria-label={t('Cooldown')} />
+              <button type="button" className="sk-btn sk-btn-ghost sk-btn-sm sk-btn-icon" aria-label={t('Delete')} onClick={() => set(list.filter((_, j) => j !== i))}><X size={12} /></button>
+            </div>
+            <div className="pl-row">
+              <label className="pl-row">{t('from chapter')}<input className="sk-input pl-num" type="number" min={1} value={a.from} onChange={e => patch(i, { from: Math.max(1, Number(e.target.value) || 1) })} onBlur={() => set(list)} /></label>
+              <label className="pl-row">{t('until')}<input className="sk-input pl-num" type="number" min={1} value={a.to ?? ''} placeholder="…" onChange={e => patch(i, { to: chapterOrNone(e.target.value) })} /></label>
+              <label className="pl-row pl-grow">{t('evolves from')}
+                <select className="sk-select sk-btn-sm" value={a.was ?? ''} onChange={e => patch(i, { was: e.target.value || undefined })}>
+                  <option value="">—</option>
+                  {names.filter(n => n !== a.name.trim()).map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
+            </div>
+            <textarea className="sk-input" rows={2} value={a.text} placeholder={t('What it does, as the system shows it')} onChange={e => patch(i, { text: e.target.value })} aria-label={t('Description')} />
+          </div>
+        ))}
+        <button type="button" className="sk-btn sk-btn-ghost sk-btn-sm" onClick={() => set([...list, { name: '', rank: '', cost: '', cooldown: '', text: '', from: Math.max(1, ...list.map(a => a.from)) }])}>+ {t('Ability')}</button>
+      </div>
+      <span className="sk-hint">{t('A new row with the same name from a later chapter is its new rank; “evolves from” replaces another ability from that chapter on. Cooldowns in turns or rounds are counted in the fight planner.')}</span>
+    </div>
+  )
+}
+
+/** LitRPG: what the character holds, from a chapter until it is lost, used up or given away. */
+function ItemsEditor({ entry, update }: { entry: Entry; update: (p: Partial<Entry>) => void }) {
+  const t = useT()
+  const list = entry.items ?? []
+  const set = (next: Item[]) => update({ items: byChapter(next) })
+  const patch = (i: number, p: Partial<Item>) => update({ items: list.map((a, j) => (j === i ? { ...a, ...p } : a)) })
+  return (
+    <div className="sk-field">
+      <label>{t('Items')}</label>
+      <div className="pl-stats-table">
+        {list.map((it, i) => (
+          <div key={i} className="pl-kit">
+            <div className="pl-row">
+              <input className="sk-input" value={it.name} placeholder={t('Cloak of Night')} onChange={e => patch(i, { name: e.target.value })} aria-label={t('Item')} />
+              <label className="pl-row">{t('from chapter')}<input className="sk-input pl-num" type="number" min={1} value={it.from} onChange={e => patch(i, { from: Math.max(1, Number(e.target.value) || 1) })} onBlur={() => set(list)} /></label>
+              <label className="pl-row">{t('until')}<input className="sk-input pl-num" type="number" min={1} value={it.to ?? ''} placeholder="…" onChange={e => patch(i, { to: chapterOrNone(e.target.value) })} /></label>
+              <button type="button" className="sk-btn sk-btn-ghost sk-btn-sm sk-btn-icon" aria-label={t('Delete')} onClick={() => set(list.filter((_, j) => j !== i))}><X size={12} /></button>
+            </div>
+            <input className="sk-input" value={it.text} placeholder={t('What it does, as the system shows it')} onChange={e => patch(i, { text: e.target.value })} aria-label={t('Description')} />
+          </div>
+        ))}
+        <button type="button" className="sk-btn sk-btn-ghost sk-btn-sm" onClick={() => set([...list, { name: '', text: '', from: Math.max(1, ...list.map(a => a.from)) }])}>+ {t('Item')}</button>
+      </div>
+      <span className="sk-hint">{t('Given away: set “until” here and add it to the other character from the next chapter. Plan → Progression shows who holds what.')}</span>
     </div>
   )
 }

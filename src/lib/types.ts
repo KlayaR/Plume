@@ -142,6 +142,10 @@ export interface Entry {
   shared?: boolean
   /** LitRPG: a character's stats, each value true from a chapter on (Level 12 from chapter 80). */
   stats?: Stat[]
+  /** LitRPG: a character's abilities and skills, each from a chapter on. */
+  abilities?: Ability[]
+  /** LitRPG: what a character holds, from a chapter until it is lost or given away. */
+  items?: Item[]
   /** The values of the fields set up for this type of entry, by field name. */
   fields?: Record<string, string>
   /** Frontmatter keys Plume doesn't know, kept as they were. */
@@ -149,6 +153,12 @@ export interface Entry {
 }
 
 export interface Stat { name: string; value: string; from: number }
+
+/** LitRPG: an ability from a chapter on. A later row with the same name is its new rank; `was` names the ability it evolved from (which ends there). */
+export interface Ability { name: string; rank: string; cost: string; cooldown: string; text: string; from: number; to?: number; was?: string }
+
+/** LitRPG: an item held from a chapter on, until chapter `to` (lost, used up or given away). */
+export interface Item { name: string; text: string; from: number; to?: number }
 
 /** A field set up for a type of entry (Age, Role): Claude reads it with the full version, unless it says always or never. */
 export interface FieldDef { name: string; send?: 'always' | 'never' }
@@ -199,6 +209,8 @@ export interface Scene {
   pace?: string
   /** Characters present (bible names). */
   cast?: string[]
+  /** LitRPG: a fight planned move by move (Fight planner). */
+  fight?: Fight
   /** Claude leaves a locked card alone when it regenerates the outline. */
   locked?: boolean
   /** Sample of your voice: true always (sent first, whoever typed it), false never, unset decided by Plume. */
@@ -353,6 +365,11 @@ export interface Thread {
   resolved: string | null
 }
 
+/** LitRPG: a fight planned move by move: who uses what, checked against what they have at this chapter. */
+export interface Fight { cast: string[]; moves: FightMove[] }
+/** `who` is a character's slug; `use` an ability or item name, or empty for a plain move. */
+export interface FightMove { who: string; use: string; note: string }
+
 export interface Serial {
   /** Release days (0 = Sunday … 6 = Saturday), one chapter each. */
   days: number[]
@@ -360,9 +377,29 @@ export interface Serial {
   litrpg: boolean
   /** An open thread untouched for this many chapters is flagged. */
   threadGap: number
+  /** LitRPG: this many written chapters without a level, rank, ability or item gained is flagged. */
+  rewardGap: number
+  /** LitRPG: the power tiers, lowest first, read from one stat (Rank: Iron, Bronze, Silver…). */
+  ladder?: Ladder
+  /** LitRPG: how levels give points, to check that level-ups add up. */
+  math?: StatMath
 }
 
-export const DEFAULT_SERIAL: Serial = { days: [1, 3, 5], litrpg: false, threadGap: 10 }
+export interface Ladder { stat: string; tiers: string[] }
+
+export interface StatMath {
+  /** The level stat (Level) and the unspent points stat (Free points), by name. */
+  level: string
+  free: string
+  /** Points to spend at each level. */
+  perLevel: number
+  /** The stats points are spent on (Strength, Agility…). */
+  attributes: string[]
+  /** What each level adds by itself to some of them (Agility +2). */
+  fixed: Record<string, number>
+}
+
+export const DEFAULT_SERIAL: Serial = { days: [1, 3, 5], litrpg: false, threadGap: 10, rewardGap: 8 }
 
 export interface BookMeta {
   format: 1

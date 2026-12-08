@@ -92,6 +92,8 @@ export default function Dashboard() {
       case 'buffer': return t('Only {n} chapters written ahead: less than a week of releases.', { n: a.n })
       case 'threads': return t('{n} threads untouched for a long while (Plan → Threads).', { n: a.n })
       case 'stats': return t('{n} system boxes disagree with the characters’ stats.', { n: a.n })
+      case 'progression': return t('{n} progression problems: tiers, level-up points or items (Plan → Progression).', { n: a.n })
+      case 'rewards': return t('{n} long stretches without a reward (Plan → Progression).', { n: a.n })
     }
   }
   const { words } = bookCounts(book.chapters)

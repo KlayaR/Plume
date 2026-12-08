@@ -21,6 +21,7 @@ import { AgentDialog, ExportDialog, PrintView, TourDialog } from './components/B
 import FindDialog from './components/FindDialog'
 import OutlineDialog from './components/OutlineDialog'
 import SynonymDialog from './components/SynonymDialog'
+import FightPlanner from './components/FightPlanner'
 import EntryFromText from './components/EntryFromText'
 import ShortcutsDialog from './components/ShortcutsDialog'
 import QuickJump from './components/QuickJump'
@@ -189,6 +190,7 @@ export default function App() {
       {book && dialog === 'find' && <FindDialog onClose={() => useStore.setState({ dialog: null })} />}
       {book && dialog === 'outline' && <OutlineDialog onClose={() => useStore.setState({ dialog: null })} />}
       {book && dialog === 'synonyms' && <SynonymDialog onClose={() => useStore.setState({ dialog: null })} />}
+      {book && dialog === 'fight' && <FightPlanner onClose={() => useStore.setState({ dialog: null })} />}
       {book && dialog === 'rephrase' && <RephraseDialog onClose={() => useStore.setState({ dialog: null })} />}
       {book && dialog === 'snapshots' && <SnapshotsDialog onClose={() => useStore.setState({ dialog: null })} />}
       {book && dialog === 'history' && <EntryHistoryDialog onClose={() => useStore.setState({ dialog: null })} />}

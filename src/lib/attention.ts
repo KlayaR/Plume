@@ -3,8 +3,9 @@
 import type { Book } from './types'
 import { nextToDo } from './revision'
 import { bufferOf, isLitRPG, isSerial, serialOf, statConflicts, threadStates } from './serial'
+import { droughts, itemClashes, ladderIssues, mathIssues } from './progression'
 
-export type AttentionKind = 'empty' | 'no-pov' | 'no-note' | 'beats-unplaced' | 'unrated' | 'next-pass' | 'buffer' | 'threads' | 'stats'
+export type AttentionKind = 'empty' | 'no-pov' | 'no-note' | 'beats-unplaced' | 'unrated' | 'next-pass' | 'buffer' | 'threads' | 'stats' | 'progression' | 'rewards'
 
 export interface Attention { kind: AttentionKind; n: number; sceneId?: string; pass?: string }
 
@@ -19,6 +20,10 @@ function serialAttention(book: Book, today: Date): Attention[] {
   if (isLitRPG(book)) {
     const bad = statConflicts(book)
     if (bad.length) out.push({ kind: 'stats', n: bad.length, sceneId: bad[0].sceneId })
+    const wrong = ladderIssues(book).length + mathIssues(book).length + itemClashes(book).length
+    if (wrong) out.push({ kind: 'progression', n: wrong })
+    const dry = droughts(book)
+    if (dry.length) out.push({ kind: 'rewards', n: dry.length })
   }
   return out
 }

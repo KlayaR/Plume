@@ -21,6 +21,7 @@ import { addField, hasField, removeField, renamedValues, renameField, setFieldSe
 import { putOnGrid } from './grids'
 import { removeItem, sendToCard, sendToEntry, sendToGrid, sendToLoose, sendToNewEntry, sendToScene, updateItem, type ScratchItem } from './scratch'
 import { boxOwner, dayOf, isLitRPG, isLocked, isSerial, mergeStats, readBox, systemBoxes } from './lib/serial'
+import { mergeAbilities, mergeItems, readGains } from './lib/progression'
 import { chapterTitleFor, royalRoadHtml, royalRoadText } from './lib/export'
 
 /** A chapter on the clipboard as Royal Road's editor takes it: paragraphs, italics, scene breaks, system boxes as tables. */
@@ -124,14 +125,21 @@ export function editorMenu(view: EditorView, pos: number): MenuItem[] {
     const found = findScene(book, st.sceneId)
     const read = readBox(box.lines)
     const owner = found && boxOwner(book, read, found.scene.pov)
-    if (found && owner && read.stats.length) {
+    const gained = readGains(box.lines)
+    if (found && owner && (read.stats.length || gained.abilities.length || gained.items.length)) {
       items.push({ label: t('Update {name}’s stats from this box', { name: owner.name }), onClick: () => {
         const n = found.number || 1
-        st.updateEntry(owner.slug, { stats: mergeStats(owner.stats, read.stats, n) })
-        st.notify('ok', t('{name}: {n} stats from chapter {ch}.', { name: owner.name, n: read.stats.length, ch: n }), { label: t('Open'), run: () => st.showEntry(owner.slug) })
+        st.updateEntry(owner.slug, {
+          ...(read.stats.length ? { stats: mergeStats(owner.stats, read.stats, n) } : {}),
+          ...(gained.abilities.length ? { abilities: mergeAbilities(owner.abilities, gained.abilities, n) } : {}),
+          ...(gained.items.length ? { items: mergeItems(owner.items, gained.items, n) } : {}),
+        })
+        st.notify('ok', t('{name}: {n} stats from chapter {ch}.', { name: owner.name, n: read.stats.length + gained.abilities.length + gained.items.length, ch: n }), { label: t('Open'), run: () => st.showEntry(owner.slug) })
       } }, { separator: true })
     }
   }
+
+  if (isLitRPG(book) && st.sceneId) items.push({ label: t('Plan a fight in this scene…'), onClick: () => useStore.setState({ dialog: 'fight' }) }, { separator: true })
 
   // A margin comment under the pointer.
   const scene = findScene(book, st.sceneId)?.scene

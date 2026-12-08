@@ -1234,3 +1234,23 @@ body.pl-typing .pl-draftbar { opacity: 0.08; }
 .pl-trial-col { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; min-width: 0; }
 .pl-trial-won { border-color: var(--accent); }
 .pl-trial-text { white-space: pre-wrap; line-height: 1.6; max-height: 24rem; overflow: auto; font-family: var(--pl-serif, Georgia, serif); }
+
+/* LitRPG: abilities and items in the bible, the Progression tab, the fight planner. */
+.pl-kit { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--border); border-radius: 8px; }
+.pl-kit .pl-row { gap: 6px; flex-wrap: wrap; }
+.pl-kit .sk-input.pl-kit-short { flex: 0 1 110px; }
+.pl-stack { display: flex; flex-direction: column; gap: 6px; }
+.pl-progress-chart { cursor: default; }
+.pl-progress-dry { fill: color-mix(in srgb, var(--danger, #c0392b) 12%, transparent); }
+.pl-progress-dot { fill: var(--accent); cursor: pointer; stroke: var(--surface-1); stroke-width: 1.5; }
+.pl-progress-tier { fill: var(--text); }
+.pl-progress-item, .pl-progress-rank { fill: color-mix(in srgb, var(--accent) 60%, var(--text-dim)); }
+.pl-ladder-row { gap: 10px; align-items: baseline; }
+.pl-ladder-tier { flex: 0 0 120px; }
+.pl-fight-move { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pl-fight-move .sk-input.pl-grow { min-width: 160px; }
+.pl-fight-left { font-variant-numeric: tabular-nums; }
+.pl-kit > .sk-input, .pl-kit > textarea { flex: none; }
+.pl-progress-set { width: 240px; max-width: 100%; }
+.pl-progress-set .sk-input:not(.pl-num) { width: 100%; box-sizing: border-box; }
+.pl-progress-set .pl-row { flex-wrap: wrap; gap: 6px; }
