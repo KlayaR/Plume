@@ -7,6 +7,10 @@ Plume stays below 1.0 until every feature works in daily use without known
 bugs (see ROADMAP.md, "Road to 1.0"). Versions 0.10.0 – 0.11.0 were first
 numbered 1.0.0 – 1.1.0 and renumbered on 2026-10-14.
 
+## 0.66.0
+- **Outline this arc.** Each arc in Plan → Arcs has an Outline this arc button. Claude drafts the arc's chapters and scenes from its plan and its beats, a part at a time (chapters 2 to 13 of 40, say), reading the bible, the arcs before it, its chapters already planned, the open threads and the arcs after it, so it sets them up without taking them over. Each chapter comes with its goal, opening hook, what it gives the reader and its ending. You untick what you don't want; the arc's empty chapters are filled in order, the others go at the end of the arc (not the end of the book), each beat is tied to its chapter, and a chapter you already planned is left alone. One Ctrl+Z takes it all back. Add a note to stress something for that part.
+- **Writing follows the arc.** When Claude writes a scene or details a chapter of a web novel, it now reads the arc's plan and the beat due at that chapter, and is told not to reveal or get ahead of what the arc keeps for later chapters.
+
 ## 0.65.0
 - **Arcs from the chat.** In a web novel, plan your arcs with Claude in the chat, then press **Turn into arcs**. Each arc goes into Plan → Arcs at its first chapter, with its plan, its beats placed where they fall and its planned length taken from its chapter range. Arcs whose chapters don't exist yet wait under **Upcoming arcs** at the bottom of the tab: pick the chapter when you get there and press Start it here. Running it again after a revision replaces the arcs of the same title, after asking.
 - **The chat knows your arcs.** It reads every arc (the ones started and the upcoming ones) with their plan and beats, and no longer says it can't touch the plan.

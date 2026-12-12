@@ -188,7 +188,7 @@ export default function App() {
       {showSettings && <SettingsView version={version} />}
       {book && dialog === 'export' && <ExportDialog onClose={() => useStore.setState({ dialog: null })} />}
       {book && dialog === 'find' && <FindDialog onClose={() => useStore.setState({ dialog: null })} />}
-      {book && dialog === 'outline' && <OutlineDialog onClose={() => useStore.setState({ dialog: null })} />}
+      {book && dialog === 'outline' && <OutlineDialog onClose={() => useStore.setState({ dialog: null, dialogArg: null })} />}
       {book && dialog === 'synonyms' && <SynonymDialog onClose={() => useStore.setState({ dialog: null })} />}
       {book && dialog === 'fight' && <FightPlanner onClose={() => useStore.setState({ dialog: null })} />}
       {book && dialog === 'rephrase' && <RephraseDialog onClose={() => useStore.setState({ dialog: null })} />}

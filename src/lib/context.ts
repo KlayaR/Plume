@@ -11,7 +11,7 @@ import { taskMessage, systemRules, type ScenePart, type ScenePlace } from './pro
 import { bookOwnVoice, expandVariables, MY_VOICE, promptFor, promptText, resolveIncludes, type Sample } from './voice'
 import { FANTASY_STYLE } from './defaults'
 import { aiBlocks } from './blocks'
-import { arcsOf, isLitRPG, isSerial, statsAt } from './serial'
+import { arcHere, arcsOf, isLitRPG, isSerial, statsAt } from './serial'
 import { kitLines } from './progression'
 
 /** Entry types that are never looked for in the text. */
@@ -542,6 +542,8 @@ export function buildContext(input: ContextInput): Built {
   const so = !isRewrite(input.action) && sc ? storySoFar(book, sc.id) : ''
   // Writing a scene from its plan: what this chapter has already told, in full.
   const told = input.action === 'scene' && sc ? chapterSoFar(book, sc.id) : ''
+  // Web novels: the arc's plan and the beat due at this chapter, so the chapters follow the arc.
+  const arcNow = !isRewrite(input.action) && sc && isSerial(book) ? arcHere(book, book.chapters.findIndex(c => c.scenes.some(s => s.id === sc.id))) : ''
   const info = [
     povName ? `${lang === 'fr' ? 'Point de vue' : 'Point of view'} : ${povName}` : '',
     ...(!isRewrite(input.action) && sc ? [
@@ -556,6 +558,7 @@ export function buildContext(input: ContextInput): Built {
   const message = [
     bibleBlock,
     so ? `<story_so_far>\n${so}\n</story_so_far>` : '',
+    arcNow ? `<arc>\n${arcNow}\n</arc>` : '',
     told ? `<chapter_so_far>\n${told}\n</chapter_so_far>` : '',
     edges,
     info ? `<scene>\n${info}\n</scene>` : '',

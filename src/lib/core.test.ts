@@ -49,7 +49,7 @@ import { parseStoryTime } from './structures'
 import { makeZip, readZip, utf8, fromUtf8 } from './zip'
 import { bibleMarkdown, markdownToDocx, toDocx } from './export'
 import { outlineMarkdown, laterText, planCast, planRules } from './outline'
-import { arcsOf, arcsText, beatChapter, bufferOf, placeArcs, readArcDrafts, hookFlags, maskSystem, mergeStats, readBox, releaseDates, releaseStreak, statConflicts, statsAt, systemBoxes, textKey, threadStates, volumesOf, weekReleases } from './serial'
+import { arcBrief, arcHere, arcOutlineFrom, arcsOf, arcsText, beatChapter, bufferOf, placeArcs, readArcDrafts, unplanned, hookFlags, maskSystem, mergeStats, readBox, releaseDates, releaseStreak, statConflicts, statsAt, systemBoxes, textKey, threadStates, volumesOf, weekReleases } from './serial'
 import { chapterTitleFor, royalRoadHtml, volumeBook } from './export'
 import { serialStorySoFar } from './context'
 import type { Chapter } from './types'
@@ -1463,6 +1463,30 @@ describe('web novels', () => {
     book.meta.upcomingArcs = upcoming
     expect(arcsText(book)).toContain('Probable Forgery (chapters 1–2, planned 40) : Goal: find Marc.')
     expect(arcsText(book)).toContain('The Painted Dark (from chapter 41, planned 55)')
+  })
+  it('outlines an arc from its plan, and tells the writer where a chapter stands in it', () => {
+    const book = serialBook([ch('a', 'Written.', { arc: 'Forgery', goal: 'Steal the key.' }), ch('b', ''), ch('c', ''), ch('d', '', { arc: 'Painted Dark' })])
+    book.meta.arcs = {
+      a: { template: 'custom', planned: 10, note: 'Goal: find Marc.', beats: [{ name: 'Inventory day', at: 0, note: 'The pipe bursts.', sceneId: null }, { name: 'The Listener', at: 50, note: 'Trap for Jonas.', sceneId: null }] },
+      d: { template: '', beats: [], planned: 20, summary: '', note: 'Joins the Choir.' },
+    }
+    book.meta.threads = [{ id: 't', text: 'Who is Ysa?', kind: 'mystery', planted: 'a', touched: [], resolved: null }]
+    expect(unplanned(book.chapters[0])).toBe(false)
+    expect(unplanned(book.chapters[1])).toBe(true)
+    expect(arcOutlineFrom(book, 'a')).toBe(2)
+    const brief = arcBrief(book, 'a', 2, 6)
+    expect(brief).toContain('<arc title="Forgery" planned_chapters="10">\nGoal: find Marc.')
+    expect(brief).toContain('- The Listener (chapter 6, in this part) : Trap for Jonas.')
+    expect(brief).toContain('- Inventory day (chapter 1) : The pipe bursts.')
+    expect(brief).toMatch(/<arc_chapters_planned>\n1\. .* · Steal the key\.\n<\/arc_chapters_planned>/)
+    expect(brief).toContain('- mystery : Who is Ysa?')
+    expect(brief).toContain('<arcs_after>\n- Painted Dark : Joins the Choir.')
+    const here = arcHere(book, 0)
+    expect(here).toContain('Arc "Forgery", chapter 1 of about 10.')
+    expect(here).toContain('Beat due in this chapter : Inventory day — The pipe bursts.')
+    expect(arcHere(book, 1)).not.toContain('Beat due')
+    book.meta.arcs.a.beats[1].sceneId = 'b'
+    expect(arcHere(book, 1)).toContain('The Listener')
   })
   it('flags a missing hook and a flat ending, never on a published chapter', () => {
     const c = ch('a', words(2500))

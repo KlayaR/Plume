@@ -72,6 +72,8 @@ export function Arcs() {
                 {t('chapters')}
               </label>
               {plan?.template === 'custom' && <button type="button" className="sk-btn sk-btn-sm" onClick={() => setPlan(a.id, { beats: [...(plan?.beats ?? []), { name: t('New beat'), at: 50, note: '', sceneId: null }] })}><Plus size={13} /> {t('Beat')}</button>}
+              <span className="pl-grow" />
+              <button type="button" className="sk-btn sk-btn-sm sk-btn-primary" title={t('Claude drafts this arc’s chapters and scenes from its plan and beats, a part at a time; you untick what you don’t want')} onClick={() => useStore.setState({ dialog: 'outline', dialogArg: `arc:${a.id}` })}><Sparkles size={13} /> {t('Outline this arc')}</button>
             </div>
             <textarea data-lt className="sk-input" rows={2} value={plan?.note ?? ''} placeholder={t('The arc’s plan: its goal, what it reveals, how it ends')} onChange={e => setPlan(a.id, { note: e.target.value })} />
             {plan?.summary && <p className="sk-hint pl-arc-summary">{plan.summary}</p>}

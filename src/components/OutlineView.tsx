@@ -80,7 +80,7 @@ export default function OutlineView() {
   }
   /** All Claude does for the whole outline. What's scattered per chapter and per scene stays on them. */
   const claude = (e: React.MouseEvent) => showMenu(e, [
-    { label: t('Outline from a premise'), disabled: !!busy, onClick: () => useStore.setState({ dialog: 'outline' }) },
+    { label: t('Outline from a premise'), disabled: !!busy, onClick: () => useStore.setState({ dialog: 'outline', dialogArg: null }) },
     { label: t('Revise the outline…'), title: t('Tell Claude what to change in the whole outline: add, move, merge or remove chapters, change what happens. You tick the changes to keep.'), disabled: !book.chapters.length, onClick: () => useOutline.setState({ revising: true }) },
   ])
   const more = (e: React.MouseEvent) => showMenu(e, [

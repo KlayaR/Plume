@@ -121,6 +121,79 @@ export function placeArcs(book: Book, drafts: UpcomingArc[]): { starts: { chapte
   return { starts, arcs, upcoming }
 }
 
+/** A chapter with nothing planned or written yet: outlining its arc may fill it. */
+export const unplanned = (c: Chapter) =>
+  !(['notes', 'summary', 'goal', 'ending', 'hook', 'promise', 'published'] as const).some(k => String(c[k] ?? '').trim())
+  && c.scenes.every(s => !s.text.trim() && !s.note?.trim() && !s.beats?.length)
+
+/** Where outlining an arc picks up: its first chapter (counted from 1) after the ones already planned. */
+export function arcOutlineFrom(book: Book, arcId: string): number {
+  const a = arcsOf(book).find(x => x.id === arcId)
+  if (!a) return 1
+  let n = 0
+  while (a.start + n < a.end && !unplanned(book.chapters[a.start + n])) n++
+  return n + 1
+}
+
+/** The beats of an arc due (or placed) at chapter `k` of the arc. */
+const beatsAt = (book: Book, a: Span & { plan?: ArcPlan }, k: number) => {
+  const id = book.chapters[a.start + k - 1]?.id
+  return (a.plan?.beats ?? []).filter(b => b.sceneId ? b.sceneId === id : beatChapter(a.plan!.planned, b.at) === k)
+}
+
+/**
+ * For outlining chapters `from` to `to` of an arc: the arcs before it, its own plan
+ * and beats (those due in the range marked), its chapters already planned, the open
+ * threads, and the arcs after it, to set up without taking them over.
+ */
+export function arcBrief(book: Book, arcId: string, from: number, to: number): string {
+  const fr = book.meta.language === 'fr'
+  const all = arcsOf(book)
+  const i = all.findIndex(x => x.id === arcId)
+  const a = all[i]
+  if (!a) return ''
+  const p = a.plan ?? { template: '', beats: [], planned: 30 }
+  const ch = fr ? 'chapitre' : 'chapter'
+  const before = all.slice(0, i).map(x => `- ${x.title} : ${x.plan?.summary?.trim() || x.plan?.note?.trim() || '…'}`).join('\n')
+  const beats = p.beats.map(b => {
+    const k = b.sceneId ? book.chapters.slice(a.start, a.end).findIndex(c => c.id === b.sceneId) + 1 || beatChapter(p.planned, b.at) : beatChapter(p.planned, b.at)
+    return `- ${b.name} (${ch} ${k}${k >= from && k <= to ? (fr ? ', dans cette partie' : ', in this part') : ''})${b.note.trim() ? ` : ${b.note.trim()}` : ''}`
+  }).join('\n')
+  const planned = book.chapters.slice(a.start, Math.min(a.end, a.start + from - 1))
+    .map((c, j) => `${j + 1}. ${c.title || '…'}${c.goal ? ` · ${c.goal}` : ''}${c.ending ? ` → ${c.ending}` : ''}${c.summary ? ` (${c.summary})` : ''}`).join('\n')
+  const threads = (book.meta.threads ?? []).filter(t => !t.resolved).map(t => `- ${t.kind} : ${t.text}`).join('\n')
+  const after = [...all.slice(i + 1).map(x => ({ title: x.title, note: x.plan?.note ?? '' })), ...(book.meta.upcomingArcs ?? [])]
+    .map(x => `- ${x.title}${x.note?.trim() ? ` : ${firstWords(x.note.trim(), 60)}` : ''}`).join('\n')
+  return [
+    before ? `<arcs_before>\n${before}\n</arcs_before>` : '',
+    `<arc title="${a.title}" planned_chapters="${p.planned}">\n${p.note?.trim() ? `${p.note.trim()}\n\n` : ''}${beats ? `${fr ? 'Temps forts' : 'Beats'} :\n${beats}` : ''}\n</arc>`,
+    planned ? `<arc_chapters_planned>\n${planned}\n</arc_chapters_planned>` : '',
+    threads ? `<open_threads>\n${threads}\n</open_threads>` : '',
+    after ? `<arcs_after>\n${after}\n</arcs_after>` : '',
+  ].filter(Boolean).join('\n\n')
+}
+
+/**
+ * Writing a scene of a web novel: where its chapter stands in the arc's plan, and the
+ * beats due there. Empty when the arc has no plan nor beat at that chapter.
+ */
+export function arcHere(book: Book, index: number): string {
+  const a = arcAt(book, index)
+  if (!a?.plan) return ''
+  const fr = book.meta.language === 'fr'
+  const k = index - a.start + 1
+  const here = beatsAt(book, a, k)
+  const note = a.plan.note?.trim()
+  if (!note && !here.length) return ''
+  return [
+    fr ? `Arc « ${a.title} », chapitre ${k} sur environ ${a.plan.planned}.` : `Arc "${a.title}", chapter ${k} of about ${a.plan.planned}.`,
+    note ? `${fr ? 'Plan de l’arc' : 'The arc’s plan'} : ${note}` : '',
+    ...here.map(b => `${fr ? 'Temps fort de ce chapitre' : 'Beat due in this chapter'} : ${b.name}${b.note.trim() ? ` — ${b.note.trim()}` : ''}`),
+    fr ? 'C’est le plan de tout l’arc : tiens-t’en à ce chapitre, sans révéler ni devancer ce qui est prévu pour des chapitres suivants.'
+      : 'This is the plan for the whole arc: keep to this chapter, without revealing or getting ahead of what is planned for later chapters.',
+  ].filter(Boolean).join('\n')
+}
+
 /** The arcs as text for Claude: each one's chapters, plan and beats, then the ones still to come. */
 export function arcsText(book: Book): string {
   const fr = book.meta.language === 'fr'

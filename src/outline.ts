@@ -10,6 +10,7 @@ import { t } from './i18n'
 import { ENTRY_TYPES, FOUNDATION_KEYS, WORLD_TYPES, type Book, type Chapter, type Entry, type EntryType, type Foundation, type Scene } from './lib/types'
 import { templateBeats } from './lib/structures'
 import { foldText } from './lib/text'
+import { arcHere, isSerial } from './lib/serial'
 import {
   CHAPTER_JSON, SCENE_JSON, addVersion, findEntrySlug, cardOf, cardPatch, cardSpec, chapterText, foundationText, laterText, outlineText, planCast, planRules,
   readCard, readChapterProposal, readRevision, revisionChanges, revisionOrder, revisionText, seriesText, turningPointsText, versionOf, versionProposal,
@@ -95,6 +96,7 @@ export async function planChapter(chapterId: string, kind: 'detail' | 'regenerat
     grounding(book),
     i > 0 ? `<outline_so_far>\n${outlineText(book, i)}\n</outline_so_far>` : '',
     planCast(book, c, i + 1),
+    isSerial(book) && arcHere(book, i) ? `<arc>\n${arcHere(book, i)}\n</arc>` : '',
     `<chapter>\n${chapterText(book, c, i + 1, true)}\n</chapter>`,
     next ? `<next_chapter>\n${chapterText(book, next, i + 2)}\n</next_chapter>` : '',
     i + 2 < book.chapters.length ? `<later_chapters>\n${laterText(book, i + 2)}\n</later_chapters>` : '',
@@ -122,6 +124,7 @@ export async function planScene(sceneId: string, direction = '') {
     grounding(book),
     i > 0 ? `<outline_so_far>\n${outlineText(book, i)}\n</outline_so_far>` : '',
     planCast(book, c, i + 1),
+    isSerial(book) && arcHere(book, i) ? `<arc>\n${arcHere(book, i)}\n</arc>` : '',
     `<chapter>\n${chapterText(book, c, i + 1, true)}\n</chapter>`,
     i + 1 < book.chapters.length ? `<later_chapters>\n${laterText(book, i + 1)}\n</later_chapters>` : '',
     planRules(book),
