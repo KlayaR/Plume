@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { ask as askDialog } from '@tauri-apps/plugin-dialog'
 import { AlertTriangle, ClipboardCopy, Lock, Plus, Send, Sparkles, Trash2 } from 'lucide-react'
 import { useStore } from '../store'
-import type { ArcPlan, Thread, ThreadKind } from '../lib/types'
+import type { ArcPlan, Thread, ThreadKind, UpcomingArc } from '../lib/types'
 import { chapterLabels } from '../lib/chapters'
 import { ARC_TEMPLATES, TEMPLATES, arcTemplateBeats } from '../lib/structures'
 import { arcsOf, beatChapter, bufferOf, chapterWords, dayOf, hookCheckFresh, hookFlags, isWritten, releaseStreak, serialOf, threadStates, weekReleases, type HookFlag } from '../lib/serial'
@@ -48,7 +48,7 @@ export function Arcs() {
         <input data-lt className="sk-input pl-grow" value={title} placeholder={t('Title of the arc')} onChange={e => setTitle(e.target.value)} />
         <button type="button" className="sk-btn sk-btn-sm" disabled={!title.trim() || !start} onClick={() => { st().updateChapter(start, { arc: title.trim() }); setTitle('') }}><Plus size={13} /> {t('Start an arc')}</button>
       </div>
-      {arcs.length === 0 && <div className="sk-empty">{t('No arc yet. Start one above, or right-click a chapter → Start an arc here.')}</div>}
+      {arcs.length === 0 && <div className="sk-empty">{t('No arc yet. Start one above, right-click a chapter → Start an arc here, or plan them in the Claude chat and press Turn into arcs.')}</div>}
       {arcs.map(a => {
         const plan = a.plan
         const planned = plan?.planned ?? 30
@@ -73,6 +73,7 @@ export function Arcs() {
               </label>
               {plan?.template === 'custom' && <button type="button" className="sk-btn sk-btn-sm" onClick={() => setPlan(a.id, { beats: [...(plan?.beats ?? []), { name: t('New beat'), at: 50, note: '', sceneId: null }] })}><Plus size={13} /> {t('Beat')}</button>}
             </div>
+            <textarea data-lt className="sk-input" rows={2} value={plan?.note ?? ''} placeholder={t('The arc’s plan: its goal, what it reveals, how it ends')} onChange={e => setPlan(a.id, { note: e.target.value })} />
             {plan?.summary && <p className="sk-hint pl-arc-summary">{plan.summary}</p>}
             {(plan?.beats ?? []).map((b, i) => {
               const due = beatChapter(planned, b.at)
@@ -102,7 +103,52 @@ export function Arcs() {
           </section>
         )
       })}
+      <UpcomingArcs />
     </div>
+  )
+}
+
+/** Arcs planned for chapters that don't exist yet (from the chat): started by hand when their first chapter is there. */
+function UpcomingArcs() {
+  const book = useStore(s => s.book)!
+  const t = useT()
+  const labels = chapterLabels(book.chapters, book.meta.language)
+  const list = book.meta.upcomingArcs ?? []
+  const [pick, setPick] = useState<Record<string, string>>({})
+  const st = useStore.getState
+  if (!list.length) return null
+  const save = (next: UpcomingArc[]) => st().updateMeta({ upcomingArcs: next.length ? next : undefined })
+  const start = (u: UpcomingArc, chapterId: string) => {
+    const { id, title, from: _from, ...plan } = u
+    st().updateChapter(chapterId, { arc: title })
+    st().updateMeta({ arcs: { ...(st().book!.meta.arcs ?? {}), [chapterId]: plan }, upcomingArcs: list.length > 1 ? list.filter(x => x.id !== id) : undefined })
+  }
+  return (
+    <section className="pl-arc">
+      <span className="pl-label">{t('Upcoming arcs')}</span>
+      <span className="sk-hint">{t('Planned for chapters that don’t exist yet. Start each one at its first chapter once you get there; its shape, beats and plan come along.')}</span>
+      {list.map(u => {
+        const ready = book.chapters[u.from - 1]
+        const chosen = pick[u.id] ?? ready?.id ?? ''
+        return (
+          <div key={u.id} className="pl-beat">
+            <div className="pl-row">
+              <input data-lt className="sk-input pl-grow" value={u.title} aria-label={t('Title of the arc')} onChange={e => save(list.map(x => x.id === u.id ? { ...x, title: e.target.value } : x))} />
+              <button type="button" className="sk-btn sk-btn-ghost sk-btn-sm sk-btn-icon" aria-label={t('Delete')} onClick={() => save(list.filter(x => x.id !== u.id))}><Trash2 size={13} /></button>
+            </div>
+            <div className="pl-row">
+              <span className="sk-hint pl-grow">{t('from chapter {a}, {n} chapters, {b} beats', { a: u.from, n: u.planned, b: u.beats.length })}</span>
+              <select className="sk-select sk-btn-sm" value={chosen} onChange={e => setPick(p => ({ ...p, [u.id]: e.target.value }))} aria-label={t('Starts at')}>
+                <option value="">{t('No chapter yet')}</option>
+                {book.chapters.map((c, i) => <option key={c.id} value={c.id}>{labels[i].label}{c.title && c.title !== labels[i].label ? ` · ${c.title}` : ''}</option>)}
+              </select>
+              <button type="button" className="sk-btn sk-btn-sm" disabled={!chosen} onClick={() => start(u, chosen)}><Plus size={13} /> {t('Start it here')}</button>
+            </div>
+            {u.note && <p className="sk-hint pl-arc-summary">{u.note}</p>}
+          </div>
+        )
+      })}
+    </section>
   )
 }
 

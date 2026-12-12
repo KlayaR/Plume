@@ -7,6 +7,11 @@ Plume stays below 1.0 until every feature works in daily use without known
 bugs (see ROADMAP.md, "Road to 1.0"). Versions 0.10.0 – 0.11.0 were first
 numbered 1.0.0 – 1.1.0 and renumbered on 2026-10-14.
 
+## 0.65.0
+- **Arcs from the chat.** In a web novel, plan your arcs with Claude in the chat, then press **Turn into arcs**. Each arc goes into Plan → Arcs at its first chapter, with its plan, its beats placed where they fall and its planned length taken from its chapter range. Arcs whose chapters don't exist yet wait under **Upcoming arcs** at the bottom of the tab: pick the chapter when you get there and press Start it here. Running it again after a revision replaces the arcs of the same title, after asking.
+- **The chat knows your arcs.** It reads every arc (the ones started and the upcoming ones) with their plan and beats, and no longer says it can't touch the plan.
+- **A plan for each arc.** Each arc in Plan → Arcs has a note for its goal, what it reveals and how it ends.
+
 ## 0.64.0
 - **Remove a book from the library.** Right-click a book on the start screen → Remove from library. It only takes the book off the shelf: its folder stays on disk, and Open folder… brings it back.
 - **Books whose folder is gone leave the shelf.** At start, Plume checks each book's folder; a book that was deleted, moved or renamed is taken off the shelf, and Plume says which. Clicking such a book does the same instead of showing an error.

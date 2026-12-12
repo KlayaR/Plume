@@ -349,8 +349,18 @@ export interface ArcPlan {
   beats: Beat[]
   /** How many chapters the arc should take: where each beat is expected. */
   planned: number
+  /** The author's plan for the arc: its goal, what it reveals, how it ends. */
+  note?: string
   summary?: string
   summaryOf?: string
+}
+
+/** An arc planned for chapters not made yet: started by hand once its first chapter exists. */
+export interface UpcomingArc extends ArcPlan {
+  id: string
+  title: string
+  /** The chapter number it is planned to start at (1-based). */
+  from: number
 }
 
 export type ThreadKind = 'mystery' | 'promise' | 'setup' | 'foreshadow'
@@ -415,6 +425,8 @@ export interface BookMeta {
   kind?: BookKind
   serial?: Serial
   arcs?: Record<string, ArcPlan>
+  /** Arcs whose first chapter doesn't exist yet. */
+  upcomingArcs?: UpcomingArc[]
   threads?: Thread[]
   /** Fields set up once per type of entry (Bible → Table). */
   fields?: Partial<Record<EntryType, FieldDef[]>>

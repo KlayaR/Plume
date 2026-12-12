@@ -4,9 +4,9 @@
 // Past conversations are kept with the book: the clock button lists them.
 import { useEffect, useRef, useState } from 'react'
 import { ask } from '@tauri-apps/plugin-dialog'
-import { BookOpen, Check, FileText, History, ListPlus, MessageSquarePlus, Paperclip, Pencil, Pin, PinOff, Send, Square, Trash2, X } from 'lucide-react'
+import { BookOpen, Check, FileText, History, ListPlus, MessageSquarePlus, Milestone, Paperclip, Pencil, Pin, PinOff, Send, Square, Trash2, X } from 'lucide-react'
 import { useStore } from '../store'
-import { attachDocs, removeDoc, deleteChat, draftEssentials, endGuide, endInterview, endTalk, newChat, openChat, readsTokens, renameChat, send, sendMode, setReads, startGuide, CHAT_MODES, stopChat, turnIntoEntries, useChat } from '../chat'
+import { attachDocs, removeDoc, deleteChat, draftEssentials, endGuide, endInterview, endTalk, newChat, openChat, readsTokens, renameChat, send, sendMode, setReads, startGuide, CHAT_MODES, stopChat, turnIntoArcs, turnIntoEntries, useChat } from '../chat'
 import { numLocale } from '../i18n'
 import { estimateTokens } from '../lib/text'
 import { useT } from '../i18n'
@@ -153,7 +153,7 @@ export default function ChatPanel() {
             <button type="button" className="sk-btn sk-btn-ghost sk-btn-sm" aria-pressed={ticks > 0} title={t('Tick the scenes and bible entries this conversation must read in full')} onClick={() => setPicking(true)}><BookOpen size={13} /> {ticks ? t('Reads {n}', { n: ticks }) : t('Reads…')}</button>
             {lastBackend && <span className="sk-hint" title={t('Answered by')}>{lastBackend.kind === 'openrouter' ? `OpenRouter · ${lastBackend.name}` : `Claude · ${lastBackend.name}`}</span>}
           </div>
-          <div className="pl-row">
+          <div className="pl-row pl-chat-actions">
             {streaming !== null
               ? <button type="button" className="sk-btn sk-btn-danger sk-btn-sm" onClick={stopChat}><Square size={13} /> {t('Stop')}</button>
               : <button type="button" className="sk-btn sk-btn-primary sk-btn-sm" disabled={!text.trim()} onClick={go}><Send size={13} /> {t('Send')}</button>}
@@ -161,6 +161,11 @@ export default function ChatPanel() {
             <button type="button" className="sk-btn sk-btn-sm" disabled={(!messages.length && !docs.length) || !!busy || streaming !== null} onClick={guide ? draftEssentials : turnIntoEntries} title={guide ? t('From the open conversation: the entries the book cannot be outlined without, first; the others are listed for later') : t('Drafts entries from the conversation into the review list')}>
               <ListPlus size={13} /> {busy === 'entries' ? t('Drafting…') : guide ? t('Draft the essential entries') : t('Turn into entries')}
             </button>
+            {book.meta.kind === 'serial' && !guide && !who && !target && (
+              <button type="button" className="sk-btn sk-btn-sm" disabled={(!messages.length && !docs.length) || !!busy || streaming !== null} onClick={turnIntoArcs} title={t('Puts the arcs settled in the conversation into Plan → Arcs; the ones whose chapters don’t exist yet wait there as upcoming arcs')}>
+                <Milestone size={13} /> {busy === 'arcs' ? t('Placing…') : t('Turn into arcs')}
+              </button>
+            )}
           </div>
         </>
       )}

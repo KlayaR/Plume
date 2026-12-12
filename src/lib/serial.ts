@@ -2,8 +2,9 @@
 // three-act shape, published chapters kept as canon, a buffer of chapters
 // written ahead, threads the reader waits on, and for LitRPG the system boxes
 // and the characters' stats. All local, zero tokens.
-import type { ArcPlan, Book, Chapter, Entry, Serial, Stat, Thread } from './types'
+import type { ArcPlan, Book, Chapter, Entry, Lang, Serial, Stat, Thread, UpcomingArc } from './types'
 import { DEFAULT_SERIAL } from './types'
+import { ARC_TEMPLATES, TEMPLATES, arcTemplateBeats } from './structures'
 import { chapterLabels } from './chapters'
 import { countWords, firstWords, foldText, lastWords } from './text'
 import { isGainKey } from './progression'
@@ -70,6 +71,64 @@ export const arcAt = (book: Book, index: number) => arcsOf(book).find(a => index
 
 /** Where a beat is expected in its arc: the arc's chapter number (1-based), from its share and the planned length. */
 export const beatChapter = (planned: number, at: number) => 1 + Math.round((Math.max(0, Math.min(100, at)) / 100) * Math.max(0, planned - 1))
+
+/** An arc as Claude drafts it from a conversation. */
+export interface ArcDraft { title?: unknown; from?: unknown; to?: unknown; planned?: unknown; template?: unknown; note?: unknown; beats?: unknown }
+
+/**
+ * Claude's arc drafts, cleaned up: a title and a first chapter each, in order. The
+ * planned length comes from the range when it is given; the beats are the arc's own
+ * ("My own beats"), or a known shape's when Claude names one and gives none.
+ */
+export function readArcDrafts(list: ArcDraft[], lang: Lang, newId: () => string): UpcomingArc[] {
+  const num = (x: unknown) => Math.round(Number(x))
+  const out: UpcomingArc[] = []
+  for (const d of Array.isArray(list) ? list : []) {
+    const title = String(d?.title ?? '').trim()
+    const from = num(d?.from)
+    if (!title || !(from >= 1)) continue
+    const to = num(d.to)
+    const planned = Math.max(2, Math.min(500, to >= from ? to - from + 1 : num(d.planned) || 30))
+    const beats = (Array.isArray(d.beats) ? d.beats : [])
+      .map((b: { name?: unknown; at?: unknown; note?: unknown }) => ({ name: String(b?.name ?? '').trim(), at: Math.max(0, Math.min(100, num(b?.at) || 0)), note: String(b?.note ?? '').trim(), sceneId: null as string | null }))
+      .filter(b => b.name)
+    const shape = String(d.template ?? '')
+    const known = [...ARC_TEMPLATES, ...TEMPLATES].some(t => t.id === shape)
+    out.push({
+      id: newId(), title, from, planned, note: String(d.note ?? '').trim() || undefined,
+      ...(beats.length ? { template: 'custom', beats } : known ? { template: shape, beats: arcTemplateBeats(shape, lang) } : { template: '', beats: [] }),
+    })
+  }
+  return out.sort((a, b) => a.from - b.from)
+}
+
+/**
+ * Where drafted arcs go: an arc whose first chapter exists starts there (replacing
+ * the arc that started there, if any); the others wait in the upcoming list, which
+ * they replace. Nothing is changed here: the caller applies what comes back.
+ */
+export function placeArcs(book: Book, drafts: UpcomingArc[]): { starts: { chapterId: string; title: string }[]; arcs: Record<string, ArcPlan>; upcoming: UpcomingArc[] } {
+  const starts: { chapterId: string; title: string }[] = []
+  const arcs: Record<string, ArcPlan> = { ...(book.meta.arcs ?? {}) }
+  const upcoming: UpcomingArc[] = []
+  for (const d of drafts) {
+    const c = book.chapters[d.from - 1]
+    if (!c) { upcoming.push(d); continue }
+    const { id: _id, title, from: _from, ...plan } = d
+    starts.push({ chapterId: c.id, title })
+    arcs[c.id] = { ...plan, summary: arcs[c.id]?.summary, summaryOf: arcs[c.id]?.summaryOf }
+  }
+  return { starts, arcs, upcoming }
+}
+
+/** The arcs as text for Claude: each one's chapters, plan and beats, then the ones still to come. */
+export function arcsText(book: Book): string {
+  const fr = book.meta.language === 'fr'
+  const beats = (p: ArcPlan) => p.beats.map(b => `  - ${b.name} (${b.at} %)${b.note ? ` : ${b.note}` : ''}`).join('\n')
+  const now = arcsOf(book).map(a => [`- ${a.title} (${fr ? 'chapitres' : 'chapters'} ${a.start + 1}–${a.end}${a.plan ? `, ${fr ? 'prévu' : 'planned'} ${a.plan.planned}` : ''})${a.plan?.note ? ` : ${a.plan.note}` : ''}`, a.plan ? beats(a.plan) : ''].filter(Boolean).join('\n'))
+  const later = (book.meta.upcomingArcs ?? []).map(a => [`- ${a.title} (${fr ? 'à partir du chapitre' : 'from chapter'} ${a.from}, ${fr ? 'prévu' : 'planned'} ${a.planned})${a.note ? ` : ${a.note}` : ''}`, beats(a)].filter(Boolean).join('\n'))
+  return [...now, ...later].join('\n')
+}
 
 // --- Buffer and schedule ---------------------------------------------------------------
 

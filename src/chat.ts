@@ -16,7 +16,8 @@ import { foundationText, outlineText, chapterText } from './lib/outline'
 import { lastWords } from './lib/text'
 import { useStore } from './store'
 import { t } from './i18n'
-import { open as openDialog } from '@tauri-apps/plugin-dialog'
+import { ask as askDialog, open as openDialog } from '@tauri-apps/plugin-dialog'
+import { arcsText, isSerial, placeArcs, readArcDrafts, type ArcDraft } from './lib/serial'
 import { readTextFile } from './library'
 import { DOC_EXTENSIONS, DOCS_HOW, docsBlock, tidyDoc, type ChatDoc } from './lib/documents'
 
@@ -231,6 +232,12 @@ const ENTRIES_HOW = {
   fr: 'Créer des fiches de bible : tu ne peux pas modifier la bible toi-même, mais Plume le peut. Quand l\'auteur te demande de créer ou de compléter des fiches, écris-les en entier dans ta réponse, une par fiche : un titre avec le nom et le type (personnage, lieu, objet, créature, univers, magie, événement, faction, intrigue, thème), un résumé d\'une ou deux lignes, puis les détails utiles pour écrire, un court paragraphe titré pour chacun (apparence, caractère, relations, règles, histoire, secrets). Pour un personnage, ajoute sa façon de parler (registre, longueur des phrases, tic de langage, geste signature, ce qu’il ne dit jamais, voix intérieure, quelques répliques types) et ce qu’il sait et ignore. Si le livre prolonge une œuvre publiée ou s\'y déroule, appuie-toi sur ce que tu sais de son canon, et signale ce qui est incertain. N\'y répète pas ce que la bible dit déjà, sauf si l\'auteur le demande. Dis-lui ensuite d\'appuyer sur « Transformer en fiches » pour les mettre en brouillon dans la liste à relire. Ne dis jamais que tu ne peux pas créer de fiches.',
 }
 
+/** Web novels: the arcs go to Plan → Arcs through a button, as the entries do. */
+const ARCS_HOW = {
+  en: 'Arcs: this is a web novel, planned in arcs (<arcs> lists the ones set so far). You can\'t change the plan yourself, but Plume can. When the author asks you to plan or change arcs, write each arc out with its title, its chapter range ("ch 41–95"), its goal, its beats in order (each with the chapters it covers or where it falls) and how it ends. Then tell them to press "Turn into arcs": each arc starts at its first chapter in Plan → Arcs, and the ones whose chapters don\'t exist yet wait there as upcoming arcs. Never say you can\'t edit the outline or the arcs.',
+  fr: 'Arcs : c’est un web novel, planifié en arcs (<arcs> liste ceux déjà posés). Tu ne peux pas modifier le plan toi-même, mais Plume le peut. Quand l’auteur te demande de planifier ou de changer des arcs, écris chaque arc avec son titre, ses chapitres (« ch. 41–95 »), son but, ses temps forts dans l’ordre (chacun avec les chapitres qu’il couvre ou où il tombe) et sa fin. Dis-lui ensuite d’appuyer sur « Transformer en arcs » : chaque arc commence à son premier chapitre dans Plan → Arcs, et ceux dont les chapitres n’existent pas encore y attendent comme arcs à venir. Ne dis jamais que tu ne peux pas modifier le plan ou les arcs.',
+}
+
 /**
  * The guided brainstorm: Claude leads the author from a first idea to enough material
  * to build the bible and the outline, one question at a time, and says when it is enough.
@@ -265,6 +272,7 @@ function systemFor(book: Book, recent: string, interview: Entry | null, persona:
   const docs = docsBlock(useChat.getState().docs, book.meta.language).text
   return [
     head,
+    !interview && isSerial(book) ? ARCS_HOW[book.meta.language] : '',
     ticked,
     docs ? DOCS_HOW[book.meta.language] : '',
     storyFor(book),
@@ -291,8 +299,10 @@ export function storyFor(book: Book): string {
   const light = book.chapters.map((c, i) => [`## ${i + 1}. ${c.title || '…'}`, c.goal ? `Goal: ${c.goal}` : '', c.ending ? `Ending: ${c.ending}` : '', ...c.scenes.map(sc => `- ${sc.title}: ${sc.note?.trim() ?? ''}`)].filter(Boolean).join('\n')).join('\n\n')
   const outline = estimateTokens(found + full) <= STORY_BUDGET ? full : estimateTokens(found + light) <= STORY_BUDGET ? light : light.slice(0, Math.max(0, STORY_BUDGET - estimateTokens(found)) * 3)
   const written = book.chapters.map((c, i) => (c.summary?.trim() ? `${i + 1}. ${c.title || '…'} : ${c.summary.trim()}` : '')).filter(Boolean).join('\n')
+  const arcs = isSerial(book) ? arcsText(book) : ''
   return [
     found,
+    arcs ? `<arcs>\n${arcs}\n</arcs>` : '',
     outline.trim() ? `<outline>\n${outline}\n</outline>` : '',
     written ? `<written_so_far>\n${written}\n</written_so_far>` : '',
   ].filter(Boolean).join('\n\n')
@@ -545,6 +555,44 @@ ${entryFormat(book, false)}`,
     const proposals = readDrafts(book, list)
     if (!proposals.length) { useStore.getState().notify('warn', t('Nothing new to draft from this conversation. Ask Claude to write the entries out first.')); useChat.setState({ busy: null }); return }
     addDrafts(proposals)
+  } catch (e) { useStore.getState().notify('error', (e as Error).message) }
+  useChat.setState({ busy: null })
+}
+
+/**
+ * Web novels: the arcs the conversation settled, into Plan → Arcs. An arc whose first
+ * chapter exists starts there; the others go to the upcoming arcs (one of the same
+ * title is replaced). Ctrl+Z in the Plan takes it back.
+ */
+export async function turnIntoArcs() {
+  const book = useStore.getState().book
+  const { messages, docs } = useChat.getState()
+  if (!book || !isSerial(book) || (!messages.length && !docs.length)) return
+  const fr = book.meta.language === 'fr'
+  useChat.setState({ busy: 'arcs' })
+  try {
+    const reply = await ask({ json: 'list', role: 'edit',
+      system: fr ? 'Tu transformes une conversation de travail sur un web novel en arcs pour son plan. Réponds uniquement en JSON valide.' : 'You turn a working conversation about a web novel into arcs for its plan. Reply with valid JSON only.',
+      message: `${docsFor(book)}<conversation>\n${transcript(messages.slice(-30))}\n</conversation>\n\n${docsNote(book)}${fr
+        ? 'Extrais les arcs que l’auteur a décidés ou acceptés, dans l’ordre (pas ceux qu’il a rejetés ; pour un arc écrit plusieurs fois, sa dernière version). Pour chacun : "from" et "to", les numéros de son premier et dernier chapitre ; "note", son plan en quelques lignes (but, révélations, ce qui change, sa fin), sans rien perdre de ce qui a été décidé ; "beats", ses temps forts dans l’ordre, avec "at" = où il tombe dans l’arc, en pourcentage de ses chapitres (0 = premier chapitre, 100 = dernier ; pour une partie « ch. 13–26 » d’un arc 1–40, son début : 31), et "note" = ce qui s’y passe. Si un arc n’a pas de temps forts décidés, laisse "beats" vide et mets "template" à "serial-arc" (ou "progression-arc" pour un arc de progression). S’il n’y a aucun arc, réponds []. En français.'
+        : 'Extract the arcs the author decided or accepted, in order (not the ones they rejected; for an arc written out more than once, its last version). For each: "from" and "to", the numbers of its first and last chapters; "note", its plan in a few lines (goal, reveals, what changes, how it ends), losing nothing that was decided; "beats", its beats in order, with "at" = where it falls in the arc, as a share of its chapters (0 = first chapter, 100 = last; for a part "ch 13–26" of an arc 1–40, its start: 31), and "note" = what happens there. If an arc has no beats decided, leave "beats" empty and set "template" to "serial-arc" (or "progression-arc" for a progression arc). If there are no arcs, reply [].'}
+JSON: [{"title": "...", "from": 1, "to": 40, "template": "", "note": "...", "beats": [{"name": "...", "at": 0, "note": "..."}]}]`,
+    })
+    const list = parseJSON<ArcDraft[]>(reply)
+    if (!list || !Array.isArray(list)) throw new Error(t('Claude’s reply could not be read. Try again.'))
+    const now = useStore.getState().book!
+    const drafts = readArcDrafts(list, now.meta.language, newId)
+    if (!drafts.length) { useStore.getState().notify('warn', t('No arcs to place from this conversation. Ask Claude to write the arcs out first, with their chapters.')); useChat.setState({ busy: null }); return }
+    const { starts, arcs, upcoming } = placeArcs(now, drafts)
+    const replaced = starts.filter(s => now.chapters.find(c => c.id === s.chapterId)?.arc?.trim()).length
+      + upcoming.filter(u => now.meta.upcomingArcs?.some(x => x.title === u.title)).length
+    if (replaced && !(await askDialog(t('{n} arcs already planned will be replaced by the new version. Go on?', { n: replaced }), { title: t('Arcs'), kind: 'warning' }))) { useChat.setState({ busy: null }); return }
+    const st = useStore.getState()
+    for (const s of starts) st.updateChapter(s.chapterId, { arc: s.title })
+    const kept = (now.meta.upcomingArcs ?? []).filter(x => !upcoming.some(u => u.title === x.title) && !starts.some(s => s.title === x.title))
+    const later = [...kept, ...upcoming].sort((a, b) => a.from - b.from)
+    st.updateMeta({ arcs, upcomingArcs: later.length ? later : undefined })
+    st.notify('ok', t('{a} arcs placed, {b} upcoming (their chapters don’t exist yet).', { a: starts.length, b: upcoming.length }), { label: t('Open'), run: () => useStore.setState({ view: 'plan', planTab: 'arcs' }) })
   } catch (e) { useStore.getState().notify('error', (e as Error).message) }
   useChat.setState({ busy: null })
 }

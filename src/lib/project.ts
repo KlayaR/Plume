@@ -113,6 +113,7 @@ function normalizeMeta(raw: Partial<BookMeta>): BookMeta {
     kind: raw.kind === 'serial' ? 'serial' : undefined,
     serial: raw.kind === 'serial' || raw.serial ? { ...DEFAULT_SERIAL, ...(raw.serial ?? {}) } : undefined,
     arcs: raw.arcs && typeof raw.arcs === 'object' ? raw.arcs : undefined,
+    upcomingArcs: Array.isArray(raw.upcomingArcs) && raw.upcomingArcs.length ? raw.upcomingArcs : undefined,
     threads: Array.isArray(raw.threads) ? raw.threads : undefined,
     fields: raw.fields && typeof raw.fields === 'object' ? raw.fields : undefined,
   }

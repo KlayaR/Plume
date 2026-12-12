@@ -49,7 +49,7 @@ import { parseStoryTime } from './structures'
 import { makeZip, readZip, utf8, fromUtf8 } from './zip'
 import { bibleMarkdown, markdownToDocx, toDocx } from './export'
 import { outlineMarkdown, laterText, planCast, planRules } from './outline'
-import { arcsOf, beatChapter, bufferOf, hookFlags, maskSystem, mergeStats, readBox, releaseDates, releaseStreak, statConflicts, statsAt, systemBoxes, textKey, threadStates, volumesOf, weekReleases } from './serial'
+import { arcsOf, arcsText, beatChapter, bufferOf, placeArcs, readArcDrafts, hookFlags, maskSystem, mergeStats, readBox, releaseDates, releaseStreak, statConflicts, statsAt, systemBoxes, textKey, threadStates, volumesOf, weekReleases } from './serial'
 import { chapterTitleFor, royalRoadHtml, volumeBook } from './export'
 import { serialStorySoFar } from './context'
 import type { Chapter } from './types'
@@ -1443,6 +1443,26 @@ describe('web novels', () => {
     expect(arcsOf(book).map(a => [a.title, a.start, a.end])).toEqual([['The Trial', 0, 2], ['The Tower', 2, 4]])
     expect(volumesOf(book).map(v => [v.title, v.start, v.end])).toEqual([['Book One', 0, 3], ['Book Two', 3, 4]])
     expect([beatChapter(30, 0), beatChapter(30, 50), beatChapter(30, 100)]).toEqual([1, 16, 30])
+  })
+  it('places arcs drafted in the chat: started where the chapter exists, upcoming otherwise', () => {
+    let n = 0
+    const drafts = readArcDrafts([
+      { title: 'The Painted Dark', from: 41, to: 95, template: 'serial-arc', beats: [] },
+      { title: 'Probable Forgery', from: '1', to: 40, note: 'Goal: find Marc.', beats: [{ name: 'The Forgery', at: 0, note: 'The key.' }, { name: 'Suspect', at: 31 }, { name: '' }] },
+      { title: '', from: 3 }, { title: 'No start' },
+    ], 'en', () => `u${++n}`)
+    expect(drafts.map(d => [d.title, d.from, d.planned, d.template, d.beats.length])).toEqual([['Probable Forgery', 1, 40, 'custom', 2], ['The Painted Dark', 41, 55, 'serial-arc', 8]])
+    const book = serialBook([ch('a', ''), ch('b', '')])
+    book.meta.arcs = { a: { template: '', beats: [], planned: 10, summary: 'Old sum.' } }
+    const { starts, arcs, upcoming } = placeArcs(book, drafts)
+    expect(starts).toEqual([{ chapterId: 'a', title: 'Probable Forgery' }])
+    expect(arcs.a).toMatchObject({ template: 'custom', planned: 40, note: 'Goal: find Marc.', summary: 'Old sum.' })
+    expect(upcoming.map(u => u.title)).toEqual(['The Painted Dark'])
+    book.chapters[0].arc = 'Probable Forgery'
+    book.meta.arcs = arcs
+    book.meta.upcomingArcs = upcoming
+    expect(arcsText(book)).toContain('Probable Forgery (chapters 1–2, planned 40) : Goal: find Marc.')
+    expect(arcsText(book)).toContain('The Painted Dark (from chapter 41, planned 55)')
   })
   it('flags a missing hook and a flat ending, never on a published chapter', () => {
     const c = ch('a', words(2500))
