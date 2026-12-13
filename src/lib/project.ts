@@ -8,6 +8,7 @@ import { FANTASY_LISTS, FANTASY_STYLE, FANTASY_VERSION, fantasyVoice } from './d
 import { MY_VOICE } from './voice'
 import { joinFrontmatter, parseEntry, parseScene, serializeEntry, serializeScene, splitFrontmatter } from './bible'
 import { newId, slugify } from './text'
+import { readCritique } from './critique'
 import { exampleFiles } from './example'
 
 const rawRead = (root: string, rel: string) => invoke<string>('read_text', { root, rel })
@@ -122,7 +123,7 @@ function normalizeMeta(raw: Partial<BookMeta>): BookMeta {
 async function readChapter(root: string, folder: string, files: string[]): Promise<Chapter> {
   let id = folder, title = folder, notes = ''
   let summary: string | undefined, summaryOf: string | undefined, part: string | undefined, goal: string | undefined, ending: string | undefined
-  let hook: string | undefined, promise: string | undefined, arc: string | undefined, published: string | undefined, hookCheck: Chapter['hookCheck']
+  let hook: string | undefined, promise: string | undefined, arc: string | undefined, published: string | undefined, hookCheck: Chapter['hookCheck'], critique: Chapter['critique']
   let kind: Chapter['kind'] = 'chapter'
   try {
     const { data, body } = splitFrontmatter(await read(root, `manuscript/${folder}/chapter.md`))
@@ -143,6 +144,7 @@ async function readChapter(root: string, folder: string, files: string[]): Promi
       const h = data.hookCheck as Record<string, unknown>
       hookCheck = { of: String(h.of ?? ''), hook: Number(h.hook) || 0, end: Number(h.end) || 0, note: String(h.note ?? '') }
     }
+    critique = readCritique(data.critique, '', '') ?? undefined
     notes = body.trim()
   } catch { /* chapter.md missing: keep the folder name */ }
   const scenes: Scene[] = []
@@ -154,7 +156,7 @@ async function readChapter(root: string, folder: string, files: string[]): Promi
       scenes.push(parseScene(rel, text))
     } catch { /* moved away */ }
   }
-  return { id, folder, kind, title, notes, summary, summaryOf, part, goal, ending, hook, promise, arc, published, hookCheck, scenes }
+  return { id, folder, kind, title, notes, summary, summaryOf, part, goal, ending, hook, promise, arc, published, hookCheck, critique, scenes }
 }
 
 export async function loadBook(root: string): Promise<Book> {
@@ -212,7 +214,7 @@ export async function saveSeriesPlan(book: Book) {
 export const saveScene = (root: string, s: Scene) => guarded(root, s.path, serializeScene(s))
 export const saveEntry = (root: string, e: Entry) => guarded(root, e.path, serializeEntry(e))
 export const saveChapter = (root: string, c: Chapter) =>
-  write(root, `manuscript/${c.folder}/chapter.md`, joinFrontmatter({ id: c.id, title: c.title, kind: c.kind === 'chapter' ? undefined : c.kind, summary: c.summary, summaryOf: c.summaryOf, part: c.part || undefined, goal: c.goal || undefined, ending: c.ending || undefined, hook: c.hook || undefined, promise: c.promise || undefined, arc: c.arc || undefined, published: c.published || undefined, hookCheck: c.hookCheck }, c.notes ? `\n${c.notes}\n` : '\n'))
+  write(root, `manuscript/${c.folder}/chapter.md`, joinFrontmatter({ id: c.id, title: c.title, kind: c.kind === 'chapter' ? undefined : c.kind, summary: c.summary, summaryOf: c.summaryOf, part: c.part || undefined, goal: c.goal || undefined, ending: c.ending || undefined, hook: c.hook || undefined, promise: c.promise || undefined, arc: c.arc || undefined, published: c.published || undefined, hookCheck: c.hookCheck, critique: c.critique }, c.notes ? `\n${c.notes}\n` : '\n'))
 
 const unique = (base: string, taken: Set<string>) => {
   let s = base, i = 2

@@ -27,7 +27,7 @@ export type BibleTab = 'entry' | 'review' | 'aicheck' | 'table' | 'tracker' | 'm
 export const MORE_TABS: BibleTab[] = ['table', 'tracker', 'map', 'relations', 'contradictions']
 export type PlanTab = 'outline' | 'board' | 'grid' | 'structure' | 'timeline' | 'lines' | 'dashboard' | 'revision' | 'arcs' | 'release' | 'threads' | 'progression'
 /** What the right pane of the Manuscript shows in Write mode. */
-export type RightTab = 'write' | 'chat' | 'notes'
+export type RightTab = 'write' | 'chat' | 'notes' | 'critique'
 
 const SETTINGS_KEY = 'plume.settings'
 const RECENT_KEY = 'plume.recent'

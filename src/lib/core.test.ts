@@ -27,6 +27,7 @@ import { beatFlags, beatTension } from './structures'
 import { estimateTokens, lastWords, locateQuote, slugify } from './text'
 import { docsBlock, tidyDoc } from './documents'
 import { allowedKinds, chapterLabels, enterStartsScene, splitAt } from './chapters'
+import { critiqueFresh, readCritique } from './critique'
 import { countSigns, textStats } from './stats'
 import type { Ability, Book, Entry, Scene } from './types'
 import { abilitiesAt, abilityLabel, checkFight, cooldownMoves, costsOf, droughts, fightBeats, gains, itemClashes, ladderIssues, mathIssues, mergeAbilities, mergeItems, powerAt, readGains, tierOf } from './progression'
@@ -1415,6 +1416,21 @@ describe('documents in the brainstorm', () => {
     expect(big.text).toMatch(/\[… coupé : le document continue sur \d+ mots\]/)
     expect(estimateTokens(big.text)).toBeLessThan(1200)
     expect(tidyDoc('a  \r\n\r\n\r\n\r\nb\n')).toBe('a\n\nb')
+  })
+})
+
+describe('critique', () => {
+  it('reads a critique and knows when the chapter changed', () => {
+    expect(readCritique({ grade: 7 }, 'k', '2026-12-13')).toBeNull()
+    const r = readCritique({ verdict: ' Good. ', grade: 14, notes: [{ topic: 'Pacing', text: 'Slow.' }, { topic: 'x' }], issues: [{ kind: 'continuity', quote: 'a', note: 'b' }, { quote: 'no note' }], liked: 'nope' }, 'k', '2026-12-13')!
+    expect(r).toEqual({ of: 'k', date: '2026-12-13', grade: 10, verdict: 'Good.', notes: [{ topic: 'Pacing', text: 'Slow.' }], issues: [{ kind: 'continuity', quote: 'a', note: 'b' }], liked: [] })
+    expect(readCritique({ verdict: 'v', grade: 'bad', date: new Date('2026-01-02') }, 'k', 'd')!).toMatchObject({ grade: 5, date: '2026-01-02' })
+    const c = { id: 'c', folder: 'c', kind: 'chapter', title: '', notes: '', scenes: [{ text: 'Il pleut.' }] } as unknown as Chapter
+    expect(critiqueFresh(c)).toBe(false)
+    c.critique = { ...r, of: textKey('Il pleut.') }
+    expect(critiqueFresh(c)).toBe(true)
+    c.scenes[0].text = 'Il neige.'
+    expect(critiqueFresh(c)).toBe(false)
   })
 })
 

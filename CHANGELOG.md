@@ -7,6 +7,9 @@ Plume stays below 1.0 until every feature works in daily use without known
 bugs (see ROADMAP.md, "Road to 1.0"). Versions 0.10.0 – 0.11.0 were first
 numbered 1.0.0 – 1.1.0 and renumbered on 2026-10-14.
 
+## 0.68.0
+- **Critique.** A new tab in the Manuscript's right pane. Read this chapter, and a seasoned critic and reader of your genre tells you what reading it was like: a verdict and a mark out of 10, what they think of the pacing, tension, characters, dialogue and prose, what seemed off (inconsistencies with the bible, the story so far or the chapter itself, odd slips, details that ring false) and what worked. Every point comes with its passage: click it to see it in the text. It's a reader's opinion, not an editor's fixes (that's still Edit the chapter). The reading is kept with the chapter, and the tab tells you when the chapter has changed since.
+
 ## 0.67.0
 - **Split the scene here.** Put the cursor on the paragraph that should open a new scene and press Ctrl+Shift+Enter, or right-click → Split the scene here. That paragraph and everything after it become a new scene right after this one, with the same point of view, place and time. Undo in the notice joins them back, keeping anything you wrote since. Enter twice still starts a new scene at the end of one.
 

@@ -238,7 +238,25 @@ export interface Chapter {
   published?: string
   /** Claude's last reading of the opening and the ending (1 to 5), for the text it was made from. */
   hookCheck?: { of: string; hook: number; end: number; note: string }
+  /** The Critique tab: a seasoned reader's read of the chapter, for the text it was made from. */
+  critique?: Critique
   scenes: Scene[]
+}
+
+/** A critic's read of one chapter: an impression, not an editor's list of fixes. */
+export interface Critique {
+  /** textKey of the chapter's text when it was read. */
+  of: string
+  date: string
+  /** Out of 10, as a reader would rate it. */
+  grade: number
+  verdict: string
+  /** What the critic thinks, by topic: pacing, characters, tension, prose, dialogue… */
+  notes: { topic: string; text: string }[]
+  /** Things that seem off (inconsistencies, slips, odd details), each with the passage. */
+  issues: { kind: string; quote: string; note: string }[]
+  /** What worked, with the passage. */
+  liked: { quote: string; note: string }[]
 }
 
 export type ActionId = 'continue' | 'rewrite' | 'beats' | 'fill' | 'expand' | 'shorten' | 'show' | 'dialogue' | 'describe' | 'scene'

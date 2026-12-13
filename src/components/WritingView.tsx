@@ -21,6 +21,7 @@ import { hasPlan } from '../lib/outline'
 import ChatPanel, { ResizeHandle } from './ChatPanel'
 import { ManuscriptToolbar } from './BottomBar'
 import NotesPanel from './NotesPanel'
+import CritiquePanel from './CritiquePanel'
 import { useChat } from '../chat'
 import { useT } from '../i18n'
 import { showMenu } from '../contextMenu'
@@ -121,10 +122,11 @@ export default function WritingView() {
                 <button type="button" aria-pressed={prefs.rightTab === 'write'} onClick={() => setPrefs({ rightTab: 'write' })}>{t('Assistant')}</button>
                 <button type="button" aria-pressed={prefs.rightTab === 'chat'} onClick={() => setPrefs({ rightTab: 'chat' })}>{t('Chat')}</button>
                 <button type="button" aria-pressed={prefs.rightTab === 'notes'} onClick={() => setPrefs({ rightTab: 'notes' })}>{t('Margin')}</button>
+                <button type="button" aria-pressed={prefs.rightTab === 'critique'} onClick={() => setPrefs({ rightTab: 'critique' })} title={t('A critic reads this chapter')}>{t('Critique')}</button>
               </span>
             )} pinned={prefs.pinRight} onPin={() => setPrefs({ pinRight: !prefs.pinRight })} />
             <div className="pl-pane-body pl-pane-grow">
-              {prefs.mode === 'review' ? <ReviewPanel /> : prefs.rightTab === 'chat' ? <ChatPanel /> : prefs.rightTab === 'notes' ? <NotesPanel /> : <ContextPanel key={found.scene.id} />}
+              {prefs.mode === 'review' ? <ReviewPanel /> : prefs.rightTab === 'chat' ? <ChatPanel /> : prefs.rightTab === 'notes' ? <NotesPanel /> : prefs.rightTab === 'critique' ? <CritiquePanel /> : <ContextPanel key={found.scene.id} />}
             </div>
           </aside>
         </>
