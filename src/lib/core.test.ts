@@ -26,7 +26,7 @@ import { attention } from './attention'
 import { beatFlags, beatTension } from './structures'
 import { estimateTokens, lastWords, locateQuote, slugify } from './text'
 import { docsBlock, tidyDoc } from './documents'
-import { allowedKinds, chapterLabels, enterStartsScene } from './chapters'
+import { allowedKinds, chapterLabels, enterStartsScene, splitAt } from './chapters'
 import { countSigns, textStats } from './stats'
 import type { Ability, Book, Entry, Scene } from './types'
 import { abilitiesAt, abilityLabel, checkFight, cooldownMoves, costsOf, droughts, fightBeats, gains, itemClashes, ladderIssues, mathIssues, mergeAbilities, mergeItems, powerAt, readGains, tierOf } from './progression'
@@ -257,6 +257,13 @@ describe('chapters', () => {
     expect(enterStartsScene('Il pleuvait.', 12)).toBe(false)
     expect(enterStartsScene('Il pleuvait.\n', 5)).toBe(false)
     expect(enterStartsScene('\n', 1)).toBe(false)
+  })
+  it('splits a scene at the start of the cursor\'s paragraph', () => {
+    const doc = 'Il pleuvait.\n\nElle partit.\nLa nuit.'
+    expect(splitAt(doc, doc.indexOf('partit'))).toEqual({ text: 'Il pleuvait.', rest: 'Elle partit.\nLa nuit.' })
+    expect(splitAt(doc, 13)).toEqual({ text: 'Il pleuvait.', rest: 'Elle partit.\nLa nuit.' })
+    expect(splitAt(doc, 3)).toBeNull()
+    expect(splitAt('Il pleuvait.\n', 13)).toBeNull()
   })
 })
 

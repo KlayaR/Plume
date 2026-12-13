@@ -7,6 +7,9 @@ Plume stays below 1.0 until every feature works in daily use without known
 bugs (see ROADMAP.md, "Road to 1.0"). Versions 0.10.0 – 0.11.0 were first
 numbered 1.0.0 – 1.1.0 and renumbered on 2026-10-14.
 
+## 0.67.0
+- **Split the scene here.** Put the cursor on the paragraph that should open a new scene and press Ctrl+Shift+Enter, or right-click → Split the scene here. That paragraph and everything after it become a new scene right after this one, with the same point of view, place and time. Undo in the notice joins them back, keeping anything you wrote since. Enter twice still starts a new scene at the end of one.
+
 ## 0.66.1
 - **Sheet or Page in the toolbar.** The Sheet / Page switch now sits in the Manuscript toolbar, next to the View menu, instead of inside it: one click to go from writing to reading as a printed book.
 

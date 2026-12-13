@@ -68,7 +68,7 @@ export const HELP: HelpTopic[] = [
     lines: {
       en: [
         '**Sheet** is a wide page for writing; **Page** shows real book pages. **Scene / Chapter / Book** chooses how much you see at once. All three are in the **View** menu above the page, with the font and the paper.',
-        'At the end of a scene, press **Enter twice** for a new scene, **three times** for a new chapter.',
+        'At the end of a scene, press **Enter twice** for a new scene, **three times** for a new chapter. To cut a scene in two, put the cursor on the paragraph that should start the new one and press **Ctrl+Shift+Enter** (or right-click → Split the scene here).',
         'Typography fixes itself as you type (quotes, dashes, ellipses, French spaces) and sentences start with a capital. **Ctrl+Z right after** gives back what you typed.',
         '**Ctrl+I** italic, **Ctrl+B** bold. Pasting from Word or the web keeps only italics and bold.',
         '**Ctrl+Shift+X** drops a placeholder to fill in later (a red dot shows in the chapter list). **Ctrl+Shift+D** cuts a passage into the **darlings** drawer instead of deleting it: it can be put back.',
@@ -81,7 +81,7 @@ export const HELP: HelpTopic[] = [
       ],
       fr: [
         '**Feuille** est une page large pour écrire ; **Page** montre de vraies pages de livre. **Scène / Chapitre / Livre** choisit ce que vous voyez d\'un coup. Les trois sont dans le menu **Vue**, au-dessus de la page, avec la police et le papier.',
-        'En fin de scène, **Entrée deux fois** crée une scène, **trois fois** un chapitre.',
+        'En fin de scène, **Entrée deux fois** crée une scène, **trois fois** un chapitre. Pour couper une scène en deux, placez le curseur sur le paragraphe qui doit ouvrir la nouvelle et faites **Ctrl+Maj+Entrée** (ou clic droit → Couper la scène ici).',
         'La typographie se corrige en tapant (guillemets, tirets, points de suspension, espaces français) et les phrases commencent par une majuscule. **Ctrl+Z juste après** redonne ce que vous aviez tapé.',
         '**Ctrl+I** italique, **Ctrl+B** gras. Coller depuis Word ou le web ne garde que l\'italique et le gras.',
         '**Ctrl+Maj+X** pose un repère à remplir plus tard (un point rouge apparaît dans la liste des chapitres). **Ctrl+Maj+D** coupe un passage vers le tiroir des **chouchous** au lieu de l\'effacer : on peut le remettre.',

@@ -34,6 +34,9 @@ const FR: Record<string, string> = {
   '{kind}: click to switch ({kinds})': '{kind} : cliquez pour changer ({kinds})',
   'page': 'page', 'pages': 'pages',
   'New scene. Enter again: new chapter.': 'Nouvelle scène. Encore Entrée : nouveau chapitre.',
+  'Scene split in two.': 'Scène coupée en deux.',
+  'Split the scene here': 'Couper la scène ici',
+  'Put the cursor on the paragraph that should start the new scene.': 'Placez le curseur sur le paragraphe qui doit ouvrir la nouvelle scène.',
   'New chapter.': 'Nouveau chapitre.', 'Undo': 'Annuler', 'Scene': 'Scène', 'Chapter': 'Chapitre',
   // AI panel
   'Continue': 'Continuer', 'Rewrite': 'Réécrire', 'Beats': 'Étapes', 'Rewrite selection': 'Réécrire la sélection',

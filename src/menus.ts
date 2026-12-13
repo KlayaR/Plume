@@ -16,7 +16,7 @@ import { ENTRY_TYPES, RANKS, typeInfo, VOICE_TYPES, type ActionId, type Entry, t
 import { accept, discard, getEditorView, retry, runAction, writeChapter, writeFromPlan } from './editor/actions'
 import { proposalField } from './editor/cm'
 import { insertPlaceholder, toggleInline, unknownNames } from './editor/marks'
-import { cutToDarlings, removeComment } from './writing'
+import { cutToDarlings, removeComment, splitHere } from './writing'
 import { addField, hasField, removeField, renamedValues, renameField, setFieldSend } from './lib/fields'
 import { putOnGrid } from './grids'
 import { removeItem, sendToCard, sendToEntry, sendToGrid, sendToLoose, sendToNewEntry, sendToScene, updateItem, type ScratchItem } from './scratch'
@@ -177,6 +177,7 @@ export function editorMenu(view: EditorView, pos: number): MenuItem[] {
     )
   }
   items.push({ label: t('Drop a placeholder'), onClick: () => { insertPlaceholder(view); view.focus() } })
+  if (scene && !has) items.push({ label: t('Split the scene here') + ' (Ctrl+Shift+Enter)', onClick: () => splitHere(view, scene.id) })
   if (has) {
     items.push(
       { label: window.speechSynthesis?.speaking ? t('Stop reading') : t('Read aloud'), onClick: () => readAloud(text) },

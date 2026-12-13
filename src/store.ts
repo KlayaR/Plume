@@ -355,7 +355,8 @@ interface State {
   /** Adds a scene at the end of a chapter; `stay` keeps the current view (the Plan board). */
   addScene: (chapterId: string, title: string, opts?: { stay?: boolean; note?: string }) => string
   moveChapter: (id: string, toIndex: number) => void
-  splitScene: (id: string, text: string) => void
+  /** Ends the scene with `text`; a new scene after it gets `rest` (empty when you press Enter twice at the end). */
+  splitScene: (id: string, text: string, rest?: string) => void
   promoteScene: (id: string) => void
   moveScene: (sceneId: string, toChapterId: string, toIndex: number) => void
   removeScene: (id: string, opts?: { quiet?: boolean }) => Promise<void>
@@ -714,12 +715,12 @@ export const useStore = create<State>((set, get) => {
       fixed.filter((c, i) => c.kind !== chapters[i].kind).forEach(c => saveChapter(b.root, c).catch(fail))
       metaLater()
     },
-    splitScene: (id, text) => {
+    splitScene: (id, text, rest) => {
       const found = findScene(get().book, id)
       if (!found) return
       const b = get().book!
       const fr = b.meta.language === 'fr'
-      const sc = makeScene(found.chapter, `${fr ? 'Scène' : 'Scene'} ${found.index + 2}`)
+      const sc = { ...makeScene(found.chapter, `${fr ? 'Scène' : 'Scene'} ${found.index + 2}`), text: rest ?? '', ...(rest ? { pov: found.scene.pov, place: found.scene.place, time: found.scene.time } : {}) }
       const old = { ...found.scene, text }
       const chapters = b.chapters.map(c => {
         if (c.id !== found.chapter.id) return c
@@ -727,12 +728,19 @@ export const useStore = create<State>((set, get) => {
         scenes.splice(found.index + 1, 0, sc)
         return { ...c, scenes }
       })
-      set({ book: { ...b, chapters }, sceneId: sc.id, freshSceneId: sc.id })
+      // Split at the cursor: the rest goes to the new scene, which isn't "fresh" (Enter there doesn't make a chapter).
+      set({ book: { ...b, chapters }, sceneId: sc.id, freshSceneId: rest ? null : sc.id })
       cancelLater(old.path)
       saveScene(b.root, old).then(() => saveScene(b.root, sc)).then(() => saveMeta(get().book!)).catch(fail)
-      get().notify('ok', t('New scene. Enter again: new chapter.'), {
+      get().notify('ok', rest ? t('Scene split in two.') : t('New scene. Enter again: new chapter.'), {
         label: t('Undo'),
-        run: () => { get().removeScene(sc.id).then(() => get().selectScene(id)) },
+        run: () => {
+          if (!rest) { get().removeScene(sc.id).then(() => get().selectScene(id)); return }
+          // Join them back, with whatever was written in either since.
+          const bk = get().book
+          const a = findScene(bk, id)?.scene.text ?? text, z = findScene(bk, sc.id)?.scene.text ?? rest
+          dropScene(sc.id).then(ok => { if (ok) { get().updateScene(id, { text: a.replace(/\s+$/, '') + '\n\n' + z.replace(/^\s+/, '') }); get().selectScene(id) } }).catch(fail)
+        },
       })
     },
     promoteScene: id => {

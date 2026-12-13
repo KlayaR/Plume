@@ -30,3 +30,14 @@ export function enterStartsScene(doc: string, pos: number): boolean {
   const lastLine = doc.slice(doc.lastIndexOf('\n') + 1)
   return doc.includes('\n') && lastLine.trim() === ''
 }
+
+/**
+ * Where "Split the scene here" cuts: at the start of the cursor's paragraph, never mid-sentence.
+ * Null when one side would be empty.
+ */
+export function splitAt(doc: string, pos: number): { text: string; rest: string } | null {
+  const start = doc.lastIndexOf('\n', pos - 1) + 1
+  const text = doc.slice(0, start).replace(/\s+$/, '')
+  const rest = doc.slice(start).replace(/^\s+/, '')
+  return text && rest ? { text, rest } : null
+}

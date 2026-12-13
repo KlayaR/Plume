@@ -13,6 +13,7 @@ import { canRun } from './llm'
 import { findScene, useStore } from './store'
 import { arcsOf } from './lib/serial'
 import { versionsToRemove } from './lib/backups'
+import { splitAt } from './lib/chapters'
 import { t } from './i18n'
 
 export interface Darling { id: string; sceneId: string; sceneTitle: string; text: string; before: string; after: string; date: string }
@@ -36,6 +37,14 @@ const writeJSON = (rel: string, data: unknown) => {
 
 export async function loadNotes(book: Book) {
   useNotes.setState({ darlings: await readJSON(book.root, DARLINGS, []), taste: await readJSON(book.root, TASTE, []), summarizing: null })
+}
+
+/** Cuts the scene in two at the cursor's paragraph: it and what follows go to a new scene after this one. */
+export function splitHere(view: EditorView, sceneId: string): boolean {
+  const cut = splitAt(view.state.doc.toString(), view.state.selection.main.head)
+  if (!cut) { useStore.getState().notify('warn', t('Put the cursor on the paragraph that should start the new scene.')); return true }
+  useStore.getState().splitScene(sceneId, cut.text, cut.rest)
+  return true
 }
 
 // --- Darlings ---------------------------------------------------------------------
