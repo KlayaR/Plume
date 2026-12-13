@@ -239,6 +239,7 @@ export function ManuscriptToolbar() {
   return (
     <div className="pl-toolbar" role="toolbar" aria-label={t('Manuscript')}>
       <Crumbs />
+      <ViewSwitch />
       <ViewMenu />
       <ChapterTools />
       {!prefs.simple && <button type="button" className="pl-quiet pl-splitbtn" aria-pressed={drafting} onMouseDown={e => e.preventDefault()} onClick={toggleDraft} title={t('Draft mode: write forward only, no going back')}><ChevronsRight size={15} /></button>}
@@ -247,27 +248,33 @@ export function ManuscriptToolbar() {
   )
 }
 
-/** The View menu: Sheet or Page, how much of the book, and the manuscript's look, applied live. Its button says what is showing. */
+/** Sheet or Page, one click away in the toolbar. */
+function ViewSwitch() {
+  const page = useStore(s => s.prefs.page)
+  const set = useStore(s => s.setPrefs)
+  const t = useT()
+  return (
+    <div className="sk-segmented pl-viewswitch" role="group" aria-label={t('View')}>
+      <button type="button" aria-pressed={!page} onClick={() => set({ page: false })} title={t('A wide page, for writing')}>{t('Sheet')}</button>
+      <button type="button" aria-pressed={page} onClick={() => set({ page: true })} title={t('As a printed book (read-only)')}>{t('Page')}</button>
+    </div>
+  )
+}
+
+/** The View menu: how much of the book, and the manuscript's look, applied live. Its button says what is showing. */
 function ViewMenu() {
   const { open, setOpen, box } = usePopover()
-  const page = useStore(s => s.prefs.page)
   const scope = useStore(s => s.prefs.scope)
   const set = useStore(s => s.setPrefs)
   const t = useT()
   const scopeName = scopes.find(([id]) => id === scope)![1]
   return (
     <span className="pl-aa" ref={box}>
-      <button type="button" className="pl-viewbtn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)} title={t('View: Sheet or Page, how much of the book, font and paper')}>
-        {t(page ? 'Page' : 'Sheet')} · {t(scopeName)} <ChevronDown size={13} />
+      <button type="button" className="pl-viewbtn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)} title={t('View: how much of the book, font and paper')}>
+        {t(scopeName)} <ChevronDown size={13} />
       </button>
       {open && (
         <div className="pl-pop pl-pop-down" role="dialog" aria-label={t('View')}>
-          <SettingRow label={t('View')} description={t(page ? 'As a printed book (read-only)' : 'A wide page, for writing')}>
-            <div className="sk-segmented" role="group" aria-label={t('View')}>
-              <button type="button" aria-pressed={!page} onClick={() => set({ page: false })}>{t('Sheet')}</button>
-              <button type="button" aria-pressed={page} onClick={() => set({ page: true })}>{t('Page')}</button>
-            </div>
-          </SettingRow>
           <SettingRow label={t('Show')}>
             <div className="sk-segmented" role="group" aria-label={t('Show')}>
               {scopes.map(([id, label, tip]) => (

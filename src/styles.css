@@ -89,6 +89,7 @@ body { background: var(--bg); }
 .pl-viewbtn:hover { color: var(--text); background: var(--surface-2); }
 .pl-viewbtn[aria-expanded="true"] { color: var(--accent); background: var(--surface-2); }
 .pl-pop .sk-segmented button { min-height: 24px; }
+.pl-viewswitch button { min-height: 24px; font-size: 12px; padding: 0 9px; }
 .pl-viewfold { margin-top: 6px; }
 .pl-viewfold > summary { padding: 8px 0; color: var(--text-dim); cursor: pointer; }
 .pl-viewfold > summary:hover { color: var(--text); }

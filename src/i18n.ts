@@ -1906,7 +1906,7 @@ const FR: Record<string, string> = {
   'Your last changes could not be saved. Check that your book folder is reachable before you reload.': 'Vos dernières modifications n’ont pas pu être enregistrées. Vérifiez que le dossier du livre est accessible avant de recharger.',
   'Reload and go back to my books': 'Recharger et revenir à mes livres',
   'Technical details': 'Détails techniques',
-  'View: Sheet or Page, how much of the book, font and paper': 'Vue : Feuille ou Page, quelle part du livre, police et papier',
+  'View: how much of the book, font and paper': 'Vue : quelle part du livre, police et papier',
   'As a printed book (read-only)': 'Comme un livre imprimé (lecture seule)',
   'A wide page, for writing': 'Une large page, pour écrire',
   'What the page shows': 'Ce que montre la page',

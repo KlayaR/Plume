@@ -7,6 +7,9 @@ Plume stays below 1.0 until every feature works in daily use without known
 bugs (see ROADMAP.md, "Road to 1.0"). Versions 0.10.0 – 0.11.0 were first
 numbered 1.0.0 – 1.1.0 and renumbered on 2026-10-14.
 
+## 0.66.1
+- **Sheet or Page in the toolbar.** The Sheet / Page switch now sits in the Manuscript toolbar, next to the View menu, instead of inside it: one click to go from writing to reading as a printed book.
+
 ## 0.66.0
 - **Outline this arc.** Each arc in Plan → Arcs has an Outline this arc button. Claude drafts the arc's chapters and scenes from its plan and its beats, a part at a time (chapters 2 to 13 of 40, say), reading the bible, the arcs before it, its chapters already planned, the open threads and the arcs after it, so it sets them up without taking them over. Each chapter comes with its goal, opening hook, what it gives the reader and its ending. You untick what you don't want; the arc's empty chapters are filled in order, the others go at the end of the arc (not the end of the book), each beat is tied to its chapter, and a chapter you already planned is left alone. One Ctrl+Z takes it all back. Add a note to stress something for that part.
 - **Writing follows the arc.** When Claude writes a scene or details a chapter of a web novel, it now reads the arc's plan and the beat due at that chapter, and is told not to reveal or get ahead of what the arc keeps for later chapters.
