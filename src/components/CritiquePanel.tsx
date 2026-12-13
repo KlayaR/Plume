@@ -1,16 +1,18 @@
 // The Critique tab of the Manuscript's right pane: a critic's read of the chapter
 // you are in, with the passages behind what it says.
-import { Sparkles } from 'lucide-react'
+import { Sparkles, Wand2 } from 'lucide-react'
 import { findScene, useStore } from '../store'
 import { critiqueChapter, critiqueCost, useCritique } from '../critique'
 import { critiqueFresh } from '../lib/critique'
 import { costText } from '../cost'
+import { fixFromCritique, useEdit } from '../edit'
 import { useT } from '../i18n'
 
 export default function CritiquePanel() {
   const book = useStore(s => s.book)!
   const sceneId = useStore(s => s.sceneId)
   const busy = useCritique(s => s.busy)
+  const editing = useEdit(s => s.stage === 'checking' || s.stage === 'fixing')
   const t = useT()
   const c = findScene(book, sceneId)?.chapter
   if (!c) return null
@@ -44,7 +46,7 @@ export default function CritiquePanel() {
           </button>
         </div>
         {!cr && !reading && <p className="sk-hint">{hasText
-          ? t('A seasoned critic and reader of your genre reads this chapter and tells you what it was like: the verdict, pacing, characters, what seems off (inconsistencies, odd slips) and what works. It fixes nothing.')
+          ? t('A seasoned critic and reader of your genre reads this chapter and tells you what it was like: the verdict, pacing, characters, what seems off (inconsistencies, odd slips) and what works. Then Claude can fix what seemed off, if you want.')
           : t('This chapter has no text yet.')}</p>}
         {reading && <p className="sk-hint">{t('Claude is reading the chapter…')}</p>}
       </section>
@@ -73,6 +75,9 @@ export default function CritiquePanel() {
                   <span>{x.kind && <b>{x.kind} · </b>}{x.note}</span>
                 </div>
               ))}
+              <button type="button" className="sk-btn sk-btn-sm" disabled={editing} onClick={() => fixFromCritique(c.id)} title={t('Opens them as a list: untick what you disagree with, and Claude fixes the rest in your voice, as tracked changes you accept or reject one by one. A snapshot is taken first.')}>
+                <Wand2 size={13} /> {t('Fix these with Claude')}
+              </button>
             </section>
           )}
           {cr.liked.length > 0 && (

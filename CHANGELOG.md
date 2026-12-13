@@ -7,6 +7,9 @@ Plume stays below 1.0 until every feature works in daily use without known
 bugs (see ROADMAP.md, "Road to 1.0"). Versions 0.10.0 – 0.11.0 were first
 numbered 1.0.0 – 1.1.0 and renumbered on 2026-10-14.
 
+## 0.70.0
+- **Fix what the critic found.** Under What seemed off in the Critique tab, Fix these with Claude opens those points as the Edit list: untick what you disagree with, and Claude fixes the rest in your voice, as tracked changes you accept (✓) or reject (✕) one by one. A snapshot is taken first. Contradictions and slips come first, then what only felt off.
+
 ## 0.69.0
 - **Remove a scene break.** Press Backspace at the very start of a scene, or right-click → Join with the previous scene: its text goes to the end of the scene before it, in the same chapter, with its comments and its plan note. Undo in the notice splits them back, keeping anything you wrote since. It works when Enter, Enter, Enter is on (Settings) (the right-click works either way).
 

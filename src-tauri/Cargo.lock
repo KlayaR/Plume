@@ -2225,7 +2225,7 @@ dependencies = [
 
 [[package]]
 name = "plume"
-version = "0.69.0"
+version = "0.70.0"
 dependencies = [
  "serde",
  "serde_json",

@@ -183,7 +183,27 @@ export async function checkChapter(depth: Depth) {
   }
 }
 
-export const toggleFinding = (id: string) => useEdit.setState(s => ({ findings: s.findings.map(f => (f.id === id ? { ...f, on: !f.on } : f)) }))
+/**
+ * The Critique's "what seemed off", as the Edit list: you untick what you disagree
+ * with, and Claude fixes the rest as tracked changes, like any finding.
+ */
+export function fixFromCritique(chapterId: string) {
+  const c = useStore.getState().book?.chapters.find(x => x.id === chapterId)
+  const issues = c?.critique?.issues ?? []
+  if (!c || !issues.length) return
+  const findings: Finding[] = []
+  for (const x of issues) {
+    const sceneId = sceneFor(c, undefined, x.quote) ?? scenesOf(c)[0]?.id
+    if (!sceneId) continue
+    // A contradiction or a slip is an error; what only felt off weakens the chapter.
+    const severity: Severity = /incoh|incons|consist|contin|contradi|cohér|erreur|error|mistake|slip|faute/i.test(x.kind) ? 'error' : 'craft'
+    findings.push({ id: newId(), sceneId, quote: x.quote, kind: x.kind || t('Critique'), severity, problem: x.note, fix: '', on: true })
+  }
+  findings.sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity))
+  useEdit.setState({ chapterId, depth: 'deep', stage: 'list', findings, placed: 0, loop: null, hidden: false })
+}
+
+export const toggleFinding =(id: string) => useEdit.setState(s => ({ findings: s.findings.map(f => (f.id === id ? { ...f, on: !f.on } : f)) }))
 export const toggleAll = (on: boolean, severity?: Severity) => useEdit.setState(s => ({ findings: s.findings.map(f => (!severity || f.severity === severity ? { ...f, on } : f)) }))
 
 /** Where a fix's words are in a scene, not overlapping a change already placed; -1 if nowhere. */
@@ -226,7 +246,7 @@ export async function fixChapter(direct = false, only?: string): Promise<number 
     const forClaude = chosen.filter(x => x.ready === undefined)
     if (forClaude.length) {
       const scenes = scenesOf(c)
-      const listed = forClaude.map((f, i) => `${i + 1}. [${F ? 'scène' : 'scene'} ${scenes.findIndex(s => s.id === f.sceneId) + 1}] “${f.quote}”: ${f.problem} → ${f.fix}`).join('\n')
+      const listed = forClaude.map((f, i) => `${i + 1}. [${F ? 'scène' : 'scene'} ${scenes.findIndex(s => s.id === f.sceneId) + 1}] “${f.quote}”: ${f.problem}${f.fix ? ` → ${f.fix}` : ''}`).join('\n')
       const choice = assistantChoice('rewrite')
       const e = effective(choice.model, choice.effort)
       const reply = await ask({ json: 'list',
