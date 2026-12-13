@@ -22,7 +22,7 @@ import { accept, discard, fillPlaceholder, getEditorView, keepProposal, openReph
 import { changesField, inlineExt, marksExt, placeholderExt, setChanges, setHighlights, trackedChangesExt, unknownNamesExt, type Highlight } from './marks'
 import { takePending, useEdit } from '../edit'
 import type { Comment, EntryType } from '../lib/types'
-import { cutToDarlings, splitHere } from '../writing'
+import { cutToDarlings, joinKey, splitHere } from '../writing'
 import { useReview } from '../review'
 import { edMarksExt, setEdMarks } from './edmarks'
 import { contextOf, ignoreKey, sceneMarks } from '../lib/editing'
@@ -216,6 +216,7 @@ function makeState(s: Scene, lang: Lang, locked: boolean) {
         // Cut the selection into the darlings drawer instead of deleting it.
         { key: 'Mod-Shift-d', run: v => cutToDarlings(v, s.id) },
         { key: 'Mod-Shift-Enter', run: v => splitHere(v, s.id) },
+        { key: 'Backspace', run: v => !v.state.field(proposalField) && joinKey(v, s.id) },
         ...defaultKeymap,
         ...historyKeymap,
       ]),

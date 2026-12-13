@@ -18,6 +18,7 @@ const GROUPS: [string, [string, string][]][] = [
     ['Ctrl+Shift+X', 'Drop a placeholder to fill in later'],
     ['Ctrl+Shift+D', 'Cut the selection into the darlings drawer'],
     ['Ctrl+Shift+Enter', 'Split the scene here'],
+    ['Backspace', 'At the start of a scene: join it to the one before'],
     ['Ctrl+click', 'On a bible name: open its entry'],
     ['::idea, ::todo, ::bible, ::comment', 'At the start of a line, then Enter: send the line to the scratch pad or the margin'],
     ['Esc', 'In draft mode: leave it'],

@@ -47,6 +47,19 @@ export function splitHere(view: EditorView, sceneId: string): boolean {
   return true
 }
 
+/** The scene has a scene before it in its chapter, so the break between them can go. */
+export function canJoin(sceneId: string): boolean {
+  return (findScene(useStore.getState().book, sceneId)?.index ?? 0) > 0
+}
+
+/** Backspace at the very start of a scene joins it to the scene before it (with "Enter, Enter, Enter" on). */
+export function joinKey(view: EditorView, sceneId: string): boolean {
+  const sel = view.state.selection.main
+  if (!sel.empty || sel.head !== 0 || !useStore.getState().prefs.enterBreaks || !canJoin(sceneId)) return false
+  useStore.getState().joinScene(sceneId)
+  return true
+}
+
 // --- Darlings ---------------------------------------------------------------------
 
 /** Cuts the selection into the darlings drawer, remembering the words around it. */

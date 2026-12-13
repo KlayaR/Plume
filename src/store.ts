@@ -357,6 +357,8 @@ interface State {
   moveChapter: (id: string, toIndex: number) => void
   /** Ends the scene with `text`; a new scene after it gets `rest` (empty when you press Enter twice at the end). */
   splitScene: (id: string, text: string, rest?: string) => void
+  /** Removes the break before this scene: its text goes to the end of the scene before it, in the same chapter. */
+  joinScene: (id: string) => Promise<void>
   promoteScene: (id: string) => void
   moveScene: (sceneId: string, toChapterId: string, toIndex: number) => void
   removeScene: (id: string, opts?: { quiet?: boolean }) => Promise<void>
@@ -740,6 +742,33 @@ export const useStore = create<State>((set, get) => {
           const bk = get().book
           const a = findScene(bk, id)?.scene.text ?? text, z = findScene(bk, sc.id)?.scene.text ?? rest
           dropScene(sc.id).then(ok => { if (ok) { get().updateScene(id, { text: a.replace(/\s+$/, '') + '\n\n' + z.replace(/^\s+/, '') }); get().selectScene(id) } }).catch(fail)
+        },
+      })
+    },
+    joinScene: async id => {
+      const found = findScene(get().book, id)
+      if (!found || found.index === 0) return
+      const { chapter, index, scene } = found
+      const prev = chapter.scenes[index - 1]
+      const head = prev.text.replace(/\s+$/, '')
+      const sep = head && scene.text.trim() ? '\n\n' : ''
+      const at = head.length + sep.length
+      const tail = scene.text.replace(/^\s+/, '')
+      // Its comments come along, moved by where its text now starts; its plan note is added to the first one's.
+      const moved = (scene.comments ?? []).map(c => ({ ...c, at: typeof c.at === 'number' ? c.at + at - (scene.text.length - scene.text.replace(/^\s+/, '').length) : c.at }))
+      const note = [prev.note?.trim(), scene.note?.trim()].filter(Boolean).join('\n\n')
+      const before = { text: prev.text, note: prev.note, comments: prev.comments }
+      if (!await dropScene(id)) return
+      get().updateScene(prev.id, { text: head + sep + tail, ...(note ? { note } : {}), ...(moved.length ? { comments: [...(prev.comments ?? []), ...moved] } : {}) })
+      set({ sceneId: prev.id, jump: { sceneId: prev.id, from: at, to: at } })
+      get().notify('ok', t('Scenes joined.'), {
+        label: t('Undo'),
+        run: () => {
+          // Split them back where they were joined, with whatever was written in either since.
+          const now = findScene(get().book, prev.id)?.scene.text ?? head + sep + tail
+          const cut = now.length - tail.length >= 0 && now.endsWith(tail) ? now.length - tail.length : at
+          get().updateScene(prev.id, { ...before, text: now.slice(0, cut).replace(/\s+$/, '') || before.text })
+          putScene({ ...scene, text: now.slice(cut) }, chapter.id, index).catch(fail)
         },
       })
     },

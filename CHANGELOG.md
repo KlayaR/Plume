@@ -7,6 +7,9 @@ Plume stays below 1.0 until every feature works in daily use without known
 bugs (see ROADMAP.md, "Road to 1.0"). Versions 0.10.0 – 0.11.0 were first
 numbered 1.0.0 – 1.1.0 and renumbered on 2026-10-14.
 
+## 0.69.0
+- **Remove a scene break.** Press Backspace at the very start of a scene, or right-click → Join with the previous scene: its text goes to the end of the scene before it, in the same chapter, with its comments and its plan note. Undo in the notice splits them back, keeping anything you wrote since. It works when Enter, Enter, Enter is on (Settings) (the right-click works either way).
+
 ## 0.68.0
 - **Critique.** A new tab in the Manuscript's right pane. Read this chapter, and a seasoned critic and reader of your genre tells you what reading it was like: a verdict and a mark out of 10, what they think of the pacing, tension, characters, dialogue and prose, what seemed off (inconsistencies with the bible, the story so far or the chapter itself, odd slips, details that ring false) and what worked. Every point comes with its passage: click it to see it in the text. It's a reader's opinion, not an editor's fixes (that's still Edit the chapter). The reading is kept with the chapter, and the tab tells you when the chapter has changed since.
 

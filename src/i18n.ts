@@ -36,6 +36,9 @@ const FR: Record<string, string> = {
   'New scene. Enter again: new chapter.': 'Nouvelle scène. Encore Entrée : nouveau chapitre.',
   'Scene split in two.': 'Scène coupée en deux.',
   'Split the scene here': 'Couper la scène ici',
+  'Join with the previous scene': 'Joindre à la scène précédente',
+  'Scenes joined.': 'Scènes jointes.',
+  'At the start of a scene: join it to the one before': 'Au début d’une scène : la joindre à la précédente',
   'Put the cursor on the paragraph that should start the new scene.': 'Placez le curseur sur le paragraphe qui doit ouvrir la nouvelle scène.',
   'New chapter.': 'Nouveau chapitre.', 'Undo': 'Annuler', 'Scene': 'Scène', 'Chapter': 'Chapitre',
   // AI panel
